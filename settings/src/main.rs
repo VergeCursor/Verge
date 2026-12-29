@@ -361,7 +361,7 @@ impl eframe::App for App {
                     ui,
                     x,
                     r,
-                    top + 118.,
+                    top + 114.,
                     "Pause clipboard and audio with input",
                     &mut self.cfg.pause_sharing,
                     true,
@@ -370,7 +370,7 @@ impl eframe::App for App {
                     ui,
                     x,
                     r,
-                    top + 153.,
+                    top + 145.,
                     "Use Ctrl as Command on iPad",
                     &mut self.cfg.ctrl_command,
                     true,
@@ -379,11 +379,28 @@ impl eframe::App for App {
                     ui,
                     x,
                     r,
-                    top + 188.,
+                    top + 176.,
                     "Hide iPad on-screen keyboard",
                     &mut self.cfg.hide_keyboard,
                     true,
                 );
+                if self.cfg.hide_keyboard {
+                    text(
+                        ui,
+                        x,
+                        top + 199.,
+                        "Blue outline? Check Full Keyboard Access on iPad.",
+                        12.,
+                        colors.muted,
+                    );
+                    ui.interact(
+                        Rect::from_min_max(pos2(x, top + 191.), pos2(r, top + 212.)),
+                        ui.scope_id().with("keyboard_focus_help"),
+                        Sense::hover(),
+                    ).on_hover_text(
+                        "To keep the keyboard hidden without the outline, turn off Full Keyboard Access in iPad Settings > Accessibility > Keyboards & Typing. If you use it for navigation, leave it on and turn off keyboard hiding in Verge instead."
+                    );
+                }
                 ui.painter().hline(x..=r, top + 214., (1., colors.line));
                 text(ui, x, top + 236., "Connection", 15., colors.text);
                 if self.buttons[1]
