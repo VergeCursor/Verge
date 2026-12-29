@@ -125,6 +125,7 @@ impl State {
             self.returned = unsafe { GetTickCount64() };
             unsafe {
                 ShowWindow(self.window, SW_HIDE);
+                panel::arrow();
             }
             self.armed = false;
             self.keys.fill(0);
@@ -200,6 +201,9 @@ impl State {
         self.buttons == 0 && self.pushing >= 3.
     }
     fn mouse(&mut self, m: u32, p: &MSLLHOOKSTRUCT) -> bool {
+        if panel::menu_active() {
+            return false;
+        }
         if !ready() {
             self.leave();
             self.armed = false;
@@ -256,6 +260,7 @@ impl State {
                 );
                 if SetCursorPos(self.anchor.x, self.anchor.y) == 0 {
                     ShowWindow(self.window, SW_HIDE);
+                    panel::arrow();
                     return false;
                 }
             }
@@ -326,8 +331,15 @@ unsafe extern "system" fn key_hook(n: i32, w: usize, l: isize) -> isize {
 unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: usize, l: isize) -> isize {
     unsafe {
         match msg {
+            WM_MEASUREITEM | WM_DRAWITEM if w == 0 && l != 0 && panel::menu_active() => {
+                panel::paint(msg, l)
+            }
             WM_SETCURSOR => {
-                SetCursor(null_mut());
+                if panel::menu_active() || IsWindowVisible(hwnd) == 0 {
+                    panel::arrow();
+                } else {
+                    SetCursor(null_mut());
+                }
                 1
             }
             0x8051 => {
