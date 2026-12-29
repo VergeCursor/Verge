@@ -8,6 +8,8 @@ Use a clean checkout with the Rust dependencies in the main README, PowerShell, 
 
 Run `./installer/package.ps1` from the source root. This installs WiX 4.0.6 tools locally, uses the project build script with tests, and stages files under a unique target subfolder. The build verifies the embedded Python 3.11.9 archive against its pinned SHA-256 digest. It prints the MSI path and hash. Use a fresh checkout for every release candidate. Review new dependency versions and security updates before releasing.
 
+To prepare a portable build, run `python installer/portable.py "$verify/LocalApp/Verge Cursor" target/VergeCursor-Portable-x64.zip` after the extraction check below. The ZIP includes the verified payload, a launcher and a short readme. Run `./.venv/Scripts/python.exe installer/sources.py` in the release environment to collect the helper source archives. Review SOURCES.txt against the actual installed versions before publishing.
+
 The installer only needs the MSI. Do not distribute the WiX symbols, build directory, virtual environment or development configuration. Never include pairing records, developer images, private fonts or diagnostic files.
 
 ## What goes where
@@ -39,4 +41,4 @@ python installer/verify.py "$msi" "$work/payload" "$verify/LocalApp/Verge Cursor
 
 ## Dependency review
 
-Project-authored code is MIT licensed. The combined package includes separately licensed components. The pinned pymobiledevice3 package declares GPL-3.0-or-later. Also review PyAV and the codecs in its FFmpeg build, the embedded Python runtime, and all Rust and Python notices. Bundled metadata and license texts are an inventory, not a completed redistribution review. Keep unsigned preview builds local until these checks are complete.
+Project-authored code is MIT licensed. The combined package includes separately licensed components. The pinned pymobiledevice3 package declares GPL-3.0-or-later. Also review PyAV and the codecs in its FFmpeg build, the embedded Python runtime, and all Rust and Python notices. Bundled metadata and license texts are an inventory, not a completed redistribution review. Label unsigned previews clearly and publish checksums with the release.

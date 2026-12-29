@@ -28,9 +28,10 @@ try {
     New-Item -ItemType Directory -Path "$stage/iPad USB" -Force | Out-Null
     Copy-Item "iPad USB/ipad-usb.exe","iPad USB/ipad-settings.exe" "$stage/iPad USB/"
     Copy-Item bridge.py,volume.py,ipad_usb.py,prepare_ipad.py,LICENSE,SECURITY.md "$stage/"
-    foreach ($step in "runtime","notices","manifest") {
+    foreach ($step in "runtime","notices") {
         Invoke-PackTool $python @("-B","installer/$step.py",$stage)
     }
+    Invoke-PackTool $python @("-B","installer/manifest.py",$work)
     Invoke-PackTool "$stage/runtime/python.exe" @("-B","-c","import bridge, prepare_ipad; from pymobiledevice3.remote.core_device.aac_eld import LibavAACELDDecoder; LibavAACELDDecoder()")
     $output = "$work/VergeCursor-Setup.msi"
     Invoke-PackTool $wix @("build","$work/installer.wxs","-arch","x64","-ext","WixToolset.UI.wixext","-ext","WixToolset.Util.wixext","-intermediateFolder","$work/obj","-o",$output)
