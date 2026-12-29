@@ -352,7 +352,7 @@ impl eframe::App for App {
                     ui,
                     x,
                     r,
-                    top + 87.,
+                    top + 83.,
                     "Start with input paused",
                     &mut self.cfg.start_paused,
                     true,
@@ -361,7 +361,7 @@ impl eframe::App for App {
                     ui,
                     x,
                     r,
-                    top + 126.,
+                    top + 118.,
                     "Pause clipboard and audio with input",
                     &mut self.cfg.pause_sharing,
                     true,
@@ -370,22 +370,19 @@ impl eframe::App for App {
                     ui,
                     x,
                     r,
-                    top + 165.,
+                    top + 153.,
                     "Use Ctrl as Command on iPad",
                     &mut self.cfg.ctrl_command,
                     true,
                 );
-                text(
+                toggle(
                     ui,
                     x,
-                    top + 190.,
-                    if self.cfg.ctrl_command {
-                        "Ctrl+C and Ctrl+V work like Windows shortcuts."
-                    } else {
-                        "Ctrl sends Control. Use the Windows key for Command."
-                    },
-                    13.,
-                    colors.muted,
+                    r,
+                    top + 188.,
+                    "Hide iPad on-screen keyboard",
+                    &mut self.cfg.hide_keyboard,
+                    true,
                 );
                 ui.painter().hline(x..=r, top + 214., (1., colors.line));
                 text(ui, x, top + 236., "Connection", 15., colors.text);

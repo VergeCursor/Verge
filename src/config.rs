@@ -8,6 +8,7 @@ pub struct Config {
     pub start_paused: bool,
     pub pause_sharing: bool,
     pub ctrl_command: bool,
+    pub hide_keyboard: bool,
     pub audio: bool,
     pub clipboard: bool,
     pub width: f64,
@@ -34,6 +35,7 @@ impl Config {
             start_paused: false,
             pause_sharing: false,
             ctrl_command: true,
+            hide_keyboard: true,
             audio: false,
             clipboard: false,
             width: 1366.,
@@ -62,6 +64,7 @@ impl Config {
                 "clipboard" => cfg.clipboard = v.trim().parse().ok()?,
                 "start_paused" => cfg.start_paused = v.trim().parse().ok()?,
                 "pause_sharing" => cfg.pause_sharing = v.trim().parse().ok()?,
+                "hide_keyboard" => cfg.hide_keyboard = v.trim().parse().ok()?,
                 "ctrl_command" => cfg.ctrl_command = v.trim().parse().ok()?,
                 "reverse" => cfg.reverse = v.trim().parse().ok()?,
                 "width" => cfg.width = v.trim().parse().ok()?,
@@ -101,6 +104,12 @@ mod config_tests {
         assert!(cfg.start_paused && !cfg.ctrl_command);
         assert!(!cfg.sharing_enabled(true));
         assert!(cfg.sharing_enabled(false));
+    }
+    #[test]
+    fn hide_keyboard_defaults_on_for_existing_profiles() {
+        assert!(Config::parse("ctrl_command=false").unwrap().hide_keyboard);
+        assert!(!Config::parse("hide_keyboard=false").unwrap().hide_keyboard);
+        assert!(Config::parse("hide_keyboard=yes").is_none());
     }
     #[test]
     fn rejects_invalid_settings() {

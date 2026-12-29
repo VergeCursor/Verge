@@ -6,7 +6,7 @@ pub fn save(c: Config) -> std::io::Result<()> {
     std::fs::write(
         &tmp,
         format!(
-            "edge={}\nsensitivity={}\nscroll={}\nreverse={}\nwidth={}\nheight={}\naudio={}\nclipboard={}\nvolume={}\nstart_paused={}\npause_sharing={}\nctrl_command={}\n",
+            "edge={}\nsensitivity={}\nscroll={}\nreverse={}\nwidth={}\nheight={}\naudio={}\nclipboard={}\nvolume={}\nstart_paused={}\npause_sharing={}\nctrl_command={}\nhide_keyboard={}\n",
             EDGES[c.edge as usize],
             c.speed,
             c.scroll,
@@ -18,7 +18,8 @@ pub fn save(c: Config) -> std::io::Result<()> {
             c.volume,
             c.start_paused,
             c.pause_sharing,
-            c.ctrl_command
+            c.ctrl_command,
+            c.hide_keyboard
         ),
     )?;
     std::fs::rename(tmp, path)

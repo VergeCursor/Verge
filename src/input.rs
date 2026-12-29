@@ -12,6 +12,7 @@ use windows_sys::Win32::{
 static ONBOARDING: AtomicBool = AtomicBool::new(false);
 pub static STOP: AtomicBool = AtomicBool::new(false);
 pub static HEART: AtomicU64 = AtomicU64::new(0);
+pub(crate) static HIDE_KEYBOARD: AtomicBool = AtomicBool::new(true);
 pub(crate) static PAUSE: AtomicBool = AtomicBool::new(false);
 pub fn alive() {
     HEART.store(unsafe { GetTickCount64() }, SeqCst)
@@ -356,6 +357,7 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: usize, l: isize) -> is
                     && let Some(cfg) = Config::load()
                 {
                     with_state(|s| {
+                        HIDE_KEYBOARD.store(cfg.hide_keyboard, SeqCst);
                         s.cfg = cfg;
                         s.armed = false;
                         false
@@ -410,6 +412,7 @@ pub fn run(tx: Sender<Event>, cfg: Config, enable_sync: bool) -> bool {
                 }),
             SeqCst,
         );
+        HIDE_KEYBOARD.store(cfg.hide_keyboard, SeqCst);
         PAUSE.store(cfg.start_paused, SeqCst);
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let instance = GetModuleHandleW(null_mut());
@@ -559,6 +562,7 @@ mod tests {
                 start_paused: false,
                 pause_sharing: false,
                 ctrl_command: true,
+                hide_keyboard: true,
                 volume: 100,
                 audio: true,
                 clipboard: true,
@@ -673,6 +677,7 @@ mod tests {
                 start_paused: false,
                 pause_sharing: false,
                 ctrl_command: true,
+                hide_keyboard: true,
                 volume: 100,
                 audio: true,
                 clipboard: true,

@@ -6,20 +6,24 @@ use idevice::{
 
 pub const MOUSE: u64 = 0x702;
 pub const KEYS: u64 = 0x200;
-pub struct Hid(pub RemoteXpcClient<Box<dyn ReadWrite>>);
+const EXTERNAL_KEYS: u64 = 0x100002001;
+pub struct Hid {
+    pub client: RemoteXpcClient<Box<dyn ReadWrite>>,
+    keyboard_owned: bool,
+}
 
 fn request(payload: X) -> X {
     xpc!({"messageType":"Request","featureIdentifier":"com.apple.coredevice.feature.remote.universalhidservice","payload":payload})
 }
 impl Hid {
     pub async fn list(&mut self) -> Result<Vec<(u64, String)>> {
-        self.0
+        self.client
             .send_object(
                 request(xpc!({"connectedServices": X::Dictionary(Dictionary::new())})),
                 true,
             )
             .await?;
-        let v = self.0.recv().await?;
+        let v = self.client.recv().await?;
         let services = v
             .as_dictionary()
             .and_then(|d| d.get("connectedServices"))
@@ -39,6 +43,65 @@ impl Hid {
 }
 
 impl Hid {
+    pub fn new(client: RemoteXpcClient<Box<dyn ReadWrite>>) -> Self {
+        Self {
+            client,
+            keyboard_owned: false,
+        }
+    }
+    async fn create_service(
+        &mut self,
+        id: u64,
+        product: &str,
+        usage: u64,
+        vid: i64,
+        pid: i64,
+        desc: Vec<u8>,
+    ) -> Result<bool> {
+        let usage_i = usage as i64;
+        let create = xpc!({"createService":{"_0":{
+            "_ServiceID":id,"PrimaryUsage":usage,"PrimaryUsagePage":1u64,"Product":product,"ProductID":pid,"VendorID":vid,
+            "DeviceUsagePairs":[{"DeviceUsage":usage_i,"DeviceUsagePage":1i64}],
+            "_CoreDevice_codablePropertyStorage":{
+                "Manufacturer":{"string":"Verge Cursor"},"Product":{"string":product},"Transport":{"string":"USB"},
+                "ProductID":{"int":pid},"VendorID":{"int":vid},"PrimaryUsage":{"int":usage_i},"PrimaryUsagePage":{"int":1i64},
+                "UniversalControlVirtualService":{"bool":true},"ReportDescriptor":{"data":desc},"_ServiceID":{"uint":id},
+                "DeviceUsagePairs":{"array":[{"dictionary":{"DeviceUsage":{"int":usage_i},"DeviceUsagePage":{"int":1i64}}}]}
+            }
+        }}});
+        self.client.send_object(request(create), true).await?;
+        let reply = self.client.recv().await?;
+        Ok(reply
+            .as_dictionary()
+            .and_then(|d| d.get("serviceID"))
+            .and_then(|v| v.as_unsigned_integer())
+            == Some(id))
+    }
+    // Registration signals hardware keyboard presence. Keep sending key
+    // reports on KEYS, which is ready even while iPadOS attaches the device.
+    pub async fn register_keyboard(&mut self) -> Result<()> {
+        if self.keyboard_owned || self.list().await?.iter().any(|s| s.0 == EXTERNAL_KEYS) {
+            return Ok(());
+        }
+        let desc = vec![
+            5, 1, 9, 6, 161, 1, 5, 7, 25, 224, 41, 231, 21, 0, 37, 1, 149, 8, 117, 1, 129, 2, 149,
+            1, 117, 8, 129, 1, 5, 7, 25, 0, 41, 255, 21, 0, 38, 255, 0, 149, 6, 117, 8, 129, 0, 5,
+            8, 25, 1, 41, 5, 21, 0, 37, 1, 149, 5, 117, 1, 145, 2, 149, 1, 117, 3, 145, 1, 192,
+        ];
+        self.keyboard_owned = self
+            .create_service(EXTERNAL_KEYS, "Verge Keyboard", 6, 0x05ac, 0x0250, desc)
+            .await?;
+        Ok(())
+    }
+    pub async fn remove_keyboard(&mut self) -> Result<()> {
+        if self.keyboard_owned {
+            self.client
+                .send_object(request(xpc!({"removeService":{"_0":EXTERNAL_KEYS}})), false)
+                .await?;
+            self.keyboard_owned = false;
+        }
+        Ok(())
+    }
     pub async fn attach(&mut self) -> Result<()> {
         let before = self.list().await?;
         if before.iter().any(|s| s.0 == MOUSE)
@@ -56,24 +119,9 @@ impl Hid {
             129, 2, 149, 1, 117, 5, 129, 3, 5, 1, 9, 48, 9, 49, 9, 56, 21, 129, 37, 127, 117, 8,
             149, 3, 129, 6, 192, 192,
         ];
-        let product = "iPad USB Mouse";
-        let create = xpc!({"createService":{"_0":{
-            "_ServiceID":MOUSE,"PrimaryUsage":2u64,"PrimaryUsagePage":1u64,"Product":product,"ProductID":1i64,"VendorID":0i64,
-            "DeviceUsagePairs":[{"DeviceUsage":2i64,"DeviceUsagePage":1i64}],
-            "_CoreDevice_codablePropertyStorage":{
-                "Manufacturer":{"string":"Verge Cursor"},"Product":{"string":product},"Transport":{"string":"USB"},
-                "ProductID":{"int":1i64},"VendorID":{"int":0i64},"PrimaryUsage":{"int":2i64},"PrimaryUsagePage":{"int":1i64},
-                "UniversalControlVirtualService":{"bool":true},"ReportDescriptor":{"data":desc},"_ServiceID":{"uint":MOUSE},
-                "DeviceUsagePairs":{"array":[{"dictionary":{"DeviceUsage":{"int":2i64},"DeviceUsagePage":{"int":1i64}}}]}
-            }
-        }}});
-        self.0.send_object(request(create), true).await?;
-        let reply = self.0.recv().await?;
-        if reply
-            .as_dictionary()
-            .and_then(|d| d.get("serviceID"))
-            .and_then(|v| v.as_unsigned_integer())
-            != Some(MOUSE)
+        if !self
+            .create_service(MOUSE, "iPad USB Mouse", 2, 0, 1, desc)
+            .await?
             || !self.present().await?
         {
             return Err("Mouse unavailable".into());
@@ -89,7 +137,8 @@ impl Hid {
             .any(|s| s.0 == MOUSE && s.1 == "CD-iPad USB Mouse"))
     }
     pub async fn detach(&mut self) -> Result<()> {
-        self.0
+        self.remove_keyboard().await?;
+        self.client
             .send_object(request(xpc!({"removeService":{"_0":MOUSE}})), false)
             .await?;
         if self.present().await? {
@@ -101,7 +150,7 @@ impl Hid {
         // A stalled USB writer must not block reconnection or hold keys indefinitely.
         tokio::time::timeout(
             std::time::Duration::from_millis(250),
-            self.0
+            self.client
                 .send_object(request(xpc!({"send":{"_0":data,"_1":id}})), false),
         )
         .await??;

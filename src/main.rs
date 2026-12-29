@@ -51,8 +51,8 @@ async fn connect() -> Result<(hid::Hid, idevice::tcp::handle::AdapterHandle)> {
         .ok_or("No HID")?
         .port;
     let stream: Box<dyn ReadWrite> = Box::new(adapter.connect(port).await?);
-    let mut hid = hid::Hid(RemoteXpcClient::new(stream).await?);
-    hid.0.do_handshake().await?;
+    let mut hid = hid::Hid::new(RemoteXpcClient::new(stream).await?);
+    hid.client.do_handshake().await?;
     for (id, name) in hid.list().await? {
         println!("{id:#x} {name}");
     }
@@ -184,7 +184,8 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
         }
         match event {
             Event::Point(x, y, b) => {
-                if !active {
+                let entering = !active;
+                if entering {
                     println!("Entered iPad");
                 }
                 // Finish the gesture before clicking so the first click is not
@@ -209,6 +210,9 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
                 pos = (x, y, b);
                 active = true;
                 h.send(MOUSE, hid::point(x, y, b)).await?;
+                if entering && input::HIDE_KEYBOARD.load(SeqCst) {
+                    timeout(Duration::from_millis(350), h.register_keyboard()).await??;
+                }
             }
             Event::Key(bitmap) => {
                 down = bitmap != [0; 30];
@@ -237,6 +241,7 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
                 if active {
                     h.send(MOUSE, hid::point(pos.0, pos.1, 0)).await?;
                     pos.2 = 0;
+                    timeout(Duration::from_millis(250), h.remove_keyboard()).await??;
                     active = false;
                 }
             }

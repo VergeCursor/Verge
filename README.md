@@ -60,6 +60,8 @@ For a hardware-free look at the interface, run `& ".\iPad USB\ipad-settings.exe"
 
 In **Pointer**, choose the iPad position, orientation and movement speeds. **Sharing** controls clipboard, playback and stream volume. **App settings** includes a compact theme picker, shortcut mapping, startup and pause preferences, and a hint for the current connection stage. **Start with input paused** takes effect at the next launch. Windows controls whether native rounded corners and transparency appear.
 
+**App settings > Hide iPad on-screen keyboard** is on by default. When the pointer enters the iPad, Verge registers a temporary USB keyboard so iPadOS can hide its software keyboard. Leaving removes the temporary keyboard. Turn this setting off to leave keyboard visibility to iPadOS on the next crossing.
+
 The iPad hardware keyboard layout controls the characters you type. Turn off **Use Ctrl as Command on iPad** to send native Control shortcuts. The Windows key still sends Command. If the pointer catches, move in from the edge and try again.
 
 For a source build only, to start at sign-in, run `& ".\iPad USB\startup.ps1" enable`. Run it with `disable` before moving or removing the app.
