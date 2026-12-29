@@ -1,0 +1,20 @@
+{
+    "version": "0.1.4",
+    "description": "Control an iPad with your Windows keyboard and mouse over USB.",
+    "homepage": "https://vergecursor.github.io/Verge/",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Portable-x64.zip",
+            "hash": "a2bc2bb5b8dc2973d4062d29c1c509d81a960e8bbdc0d8c79e809d53b14c3012"
+        }
+    },
+    "extract_dir": "VergeCursor",
+    "shortcuts": [
+        [
+            "iPad USB\\ipad-usb.exe",
+            "Verge Cursor"
+        ]
+    ],
+    "notes": "Install Apple Devices and connect one unlocked iPad. Open Verge Cursor from Start. Quit Verge from its tray before updating."
+}

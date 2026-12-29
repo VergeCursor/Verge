@@ -4,7 +4,9 @@
 
 Control native iPad apps with a Windows mouse and keyboard over USB, share your clipboard, and listen to both devices on your PC. Move across the edge of your primary display to switch devices.
 
-**Development preview.** This is a source preview. [Build from source](#build-and-start) to try it. No installer is published yet. The original prototype was tested on Windows 11 with an iPad17,3 running iPadOS 27.2. Other models, including iPad 10, can pass device discovery but still need hardware testing.
+**Unsigned Windows preview.** [Installer](https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Setup.msi) · [Portable ZIP](https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Portable-x64.zip) · [Checksums and source](https://github.com/VergeCursor/Verge/releases/tag/v0.1.4)
+
+Windows may show an unknown publisher warning. Verify the download before running it. The original prototype was tested on Windows 11 with an iPad17,3 running iPadOS 27.2. Other models, including iPad 10, can pass device discovery but still need hardware testing.
 
 ![Verge Cursor with Windows and iPad Notes](site/devices.png)
 
@@ -33,6 +35,8 @@ Everyday input and sharing stay local. Initial setup may need internet access to
 
 ## Install on Windows
 
+For portable use, extract the entire ZIP to a writable folder and run `Start Verge.cmd`. Keep the folder together. Quit from the tray before moving or deleting it. Settings stay in the `iPad USB` subfolder. Apple Devices and the iPad setup steps below still apply.
+
 The x64 MSI includes the controller, setup guide, clipboard and audio helper, and its private Python runtime. The installer is an unsigned preview. Use a build you trust.
 
 1. Quit any earlier tray copy. Open `VergeCursor-Setup.msi` and follow the Windows installer. Keep the launch option checked or open **Verge Cursor** from Start.
@@ -46,6 +50,15 @@ Already prepared devices skip completed steps. Reopen **App settings > Setup gui
 ### Remove the app
 
 Right-click the tray icon and choose **Quit**. In **Windows Settings > Apps > Installed apps**, find **Verge Cursor** and select **Uninstall**. The MSI removes the app, its Start menu shortcut and local preferences. Apple Devices, your trust decision, Developer Mode, any mounted image and shared developer caches are separate. See the [installer notes](installer/README.md).
+
+### Scoop
+
+The project maintains a [Scoop manifest](bucket/vergecursor.json) for the portable version. Quit Verge before updating. Back up your settings first because the portable folder may be replaced.
+
+```powershell
+scoop bucket add verge https://github.com/VergeCursor/Verge
+scoop install verge/vergecursor
+```
 
 ## Requirements
 
