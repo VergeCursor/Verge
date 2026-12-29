@@ -174,6 +174,27 @@ pub fn point(x: f64, y: f64, b: u8) -> Vec<u8> {
     v.extend(timestamp());
     v
 }
+/// Caps Lock can change Shift and a printable key in one event. Send the
+/// modifier first on key-down and last on key-up, like a physical keyboard.
+/// Split here, after the input queue, so a single tap cannot enqueue twice.
+pub fn shift_transition(previous: [u8; 30], next: [u8; 30]) -> Option<[u8; 30]> {
+    const SHIFT: u8 = 0x22;
+    if (previous[28] ^ next[28]) & SHIFT == 0 || previous[..28] == next[..28] {
+        return None;
+    }
+    let mut intermediate = previous;
+    if next[..28]
+        .iter()
+        .zip(previous)
+        .any(|(&new, old)| new & !old != 0)
+    {
+        intermediate[28] = next[28];
+    } else {
+        intermediate[..28].copy_from_slice(&next[..28]);
+    }
+    Some(intermediate)
+}
+
 pub fn keys(bitmap: &[u8; 30]) -> Vec<u8> {
     let mut v = vec![1];
     v.extend(bitmap);

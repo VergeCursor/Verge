@@ -127,7 +127,7 @@ mod setup;
 async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
     let mut pos = (0.5, 0.5, 0);
     let mut active = false;
-    let mut down = false;
+    let mut sent_keys = [0; 30];
     let mut next = Instant::now();
     let mut pending = None;
     let mut wheel = Wheel::default();
@@ -215,8 +215,11 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
                 }
             }
             Event::Key(bitmap) => {
-                down = bitmap != [0; 30];
+                if let Some(intermediate) = hid::shift_transition(sent_keys, bitmap) {
+                    h.send(KEYS, hid::keys(&intermediate)).await?;
+                }
                 h.send(KEYS, hid::keys(&bitmap)).await?;
+                sent_keys = bitmap;
             }
             Event::Wheel(d) => {
                 if wheel.push(d) {
@@ -234,9 +237,9 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
                 }
                 wheel = Wheel::default();
                 println!("Returned to Windows");
-                if down {
+                if sent_keys != [0; 30] {
                     h.send(KEYS, hid::keys(&[0; 30])).await?;
-                    down = false
+                    sent_keys = [0; 30];
                 }
                 if active {
                     h.send(MOUSE, hid::point(pos.0, pos.1, 0)).await?;

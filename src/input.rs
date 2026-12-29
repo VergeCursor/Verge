@@ -722,6 +722,34 @@ mod tests {
         assert_eq!(caps.apply(keys, Some(4)), keys);
     }
     #[test]
+    fn caps_lock_orders_shift_across_fast_taps_and_overlapping_keys() {
+        use crate::hid::shift_transition;
+        let mut caps = CapsLock::default();
+        caps.press(true);
+        caps.press(false);
+        let mut previous = [0; 30];
+        for _ in 0..100 {
+            // A down/up, A down, B down, A up, B up.
+            for bits in [16, 0, 16, 48, 32, 0] {
+                let mut physical = [0; 30];
+                physical[0] = bits;
+                let next = caps.apply(physical, None);
+                let mid = shift_transition(previous, next);
+                if previous[0] == 0 || bits == 0 {
+                    let mut shift = [0; 30];
+                    shift[28] = 2;
+                    assert_eq!(mid, Some(shift));
+                } else {
+                    assert_eq!(mid, None);
+                }
+                assert_eq!(next[28], if bits != 0 { 2 } else { 0 });
+                previous = next;
+            }
+        }
+        assert_eq!(previous, [0; 30]);
+    }
+
+    #[test]
     fn mapping() {
         assert_eq!(usage(30, false), 4);
         assert_eq!(usage(42, false), 225);
