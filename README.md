@@ -76,6 +76,8 @@ Both features start **off**. Enable either from Sharing in the installed app or 
 
 ## Troubleshooting
 
+If a blue outline jumps between iPad controls, search iPad Settings for [Full Keyboard Access](https://support.apple.com/guide/ipad/control-ipad-with-an-external-keyboard-ipad5f765d6f/ipados). It highlights the focused control when a hardware keyboard is connected. If you use this accessibility feature, you can keep it enabled and turn off **Hide iPad on-screen keyboard** in Verge. Return to Windows and cross back to apply the change.
+
 If the tray stays on Waiting, open **App settings** for a connection hint. Then check the cable, trust prompt, Apple service, Developer Mode and image mount. Disconnect other Apple USB devices. For a read-only USB probe, quit the controller. Open PowerShell in the source tree or in `%LOCALAPPDATA%\Verge Cursor` for an MSI install.
 
 ```powershell
