@@ -8,6 +8,27 @@ Control native iPad apps with a Windows mouse and keyboard over USB, share your 
 
 ![Verge Cursor with Windows and iPad Notes](site/devices.png)
 
+## How it works
+
+The iPad runs its own apps and draws its own pointer. Verge sends mouse and keyboard events to iPadOS over a USB data cable. Windows never has to render the iPad screen, and you don't need to install an app on the iPad.
+
+### Why a Windows PC can do this
+
+Apple provides developer services on the iPad that a trusted computer can communicate with over USB. One of them, **Universal HID**, accepts reports describing input from human interface devices such as mice and keyboards. Verge speaks that protocol from Windows.
+
+1. **Connect.** Apple Devices supplies the Windows USB connection. After you unlock the iPad and approve trust, the [setup helper](prepare_ipad.py) can reveal the Developer Mode switch and mount a compatible developer image if needed. You enable Developer Mode on the iPad yourself. It reduces device security, so only pair with a computer you trust.
+2. **Find the input service.** The [Rust controller](src/main.rs) opens a CoreDevice tunnel over USB and uses Remote Service Discovery to find `com.apple.coredevice.hid.universalhidservice`. It [registers a virtual mouse](src/hid.rs) and locates the keyboard and gesture services. This is why an iPad can appear in Apple Devices yet still be unable to accept input from Verge.
+3. **Cross the edge.** [Windows input hooks](src/input.rs) detect when the pointer reaches your chosen edge. Verge hides the Windows pointer, maps its position to the iPad and forwards movement, clicks and keystrokes. It turns [wheel movement](src/wheel.rs) into a continuous scroll gesture. Crossing back releases held keys and buttons and restores the Windows pointer. F12 also pauses input.
+
+### Clipboard and audio
+
+The optional [sharing helper](bridge.py) uses separate CoreDevice services over the same USB cable. Both features are off by default.
+
+- **Clipboard** watches the Windows clipboard and the iPad pasteboard for changes. It converts supported text, links and images into formats the receiving device can paste. Copying can overwrite the other device's clipboard.
+- **Audio** requests an audio-only stream from the iPad, decodes it on Windows and plays it through the default output in shared mode. Windows mixes it with your PC audio. The iPad still controls its own speaker, so sound can also play there.
+
+Everyday input and sharing stay local. Initial setup may need internet access to download a developer image and request signing from Apple. See [privacy and security](SECURITY.md) for details.
+
 ## Install on Windows
 
 The x64 MSI includes the controller, setup guide, clipboard and audio helper, and its private Python runtime. The installer is an unsigned preview. Use a build you trust.
