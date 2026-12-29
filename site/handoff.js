@@ -1,3 +1,11 @@
+document.querySelector('nav a[href="#setup"]').addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const setup = document.getElementById("setup");
+  setup.focus({ preventScroll: true });
+  setup.scrollIntoView();
+});
+
 const devices = document.querySelector("figure");
 const replay = devices.querySelector(".replay");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");

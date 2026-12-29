@@ -7,6 +7,21 @@
 <meta name="description" content="Move your Windows mouse and keyboard onto your iPad over USB. Share your clipboard and listen to both devices through your PC.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="VergeLogo.png" type="image/png">
+<script>
+  // A reload starts at the hero. Keep direct Setup links and back navigation intact.
+  if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+    history.scrollRestoration = "manual";
+    if (location.hash === "#setup") {
+      history.replaceState(history.state, "", location.href.split("#")[0]);
+    }
+    window.addEventListener("pageshow", () => {
+      requestAnimationFrame(() => {
+        window.scrollTo(0, 0);
+        history.scrollRestoration = "auto";
+      });
+    }, { once: true });
+  }
+</script>
 </head>
 <body>
 <header><a class="logo" href="./index.html" aria-label="Verge Cursor home"><img src="VergeLogo.png" width="80" height="80" alt="Verge Cursor"></a>
@@ -30,7 +45,7 @@
 </figure>
 <script src="handoff.js"></script>
 </section>
-<section class="info" id="setup">
+<section class="info" id="setup" tabindex="-1">
 <h2>One desk.<br>Two devices.</h2>
 <div>
 <details><summary>Is this a second monitor?</summary><p>No. The iPad runs its own apps. Verge sends mouse and keyboard input over USB, so you can work in iPadOS without extending or mirroring the Windows desktop.</p></details>
