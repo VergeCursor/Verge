@@ -62,6 +62,8 @@ In **Pointer**, choose the iPad position, orientation and movement speeds. **Sha
 
 **App settings > Hide iPad on-screen keyboard** is on by default. When the pointer enters the iPad, Verge registers a temporary USB keyboard so iPadOS can hide its software keyboard. Leaving removes the temporary keyboard. Turn this setting off to leave keyboard visibility to iPadOS on the next crossing.
 
+Press Caps Lock while on the iPad to toggle uppercase for A–Z. Hold Shift for lowercase. This setting stays separate from the Windows Caps Lock light.
+
 The iPad hardware keyboard layout controls the characters you type. Turn off **Use Ctrl as Command on iPad** to send native Control shortcuts. The Windows key still sends Command. If the pointer catches, move in from the edge and try again.
 
 For a source build only, to start at sign-in, run `& ".\iPad USB\startup.ps1" enable`. Run it with `disable` before moving or removing the app.

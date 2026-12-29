@@ -61,6 +61,7 @@ struct State {
     y: f64,
     buttons: u8,
     keys: [u8; 30],
+    caps: CapsLock,
     anchor: POINT,
     armed: bool,
     window: HWND,
@@ -77,6 +78,33 @@ fn with_state(f: impl FnOnce(&mut State) -> bool) -> bool {
 }
 // Keep physical states separate so releasing Ctrl while Win is held
 // does not send a premature Command release. HID usages E0..E7 share byte 28.
+// The CoreDevice keyboard does not reliably latch HID Caps Lock. Keep
+// the iPad latch independent of Windows and translate only plain letters.
+#[derive(Default)]
+struct CapsLock {
+    enabled: bool,
+    held: bool,
+}
+impl CapsLock {
+    fn press(&mut self, down: bool) {
+        if down && !self.held {
+            self.enabled = !self.enabled;
+        }
+        self.held = down;
+    }
+
+    fn apply(&self, mut keys: [u8; 30], pressed: Option<u8>) -> [u8; 30] {
+        const SHIFT: u8 = 0x22;
+        // HID 4..=29 are the standard A-Z positions. Do not shift numbers,
+        // punctuation or shortcuts using Control, Option or Command.
+        let letters = u32::from_le_bytes(keys[..4].try_into().unwrap()) & 0x3fff_fff0;
+        let other_key = pressed.is_some_and(|u| (30..224).contains(&u));
+        if self.enabled && letters != 0 && !other_key && keys[28] & !SHIFT == 0 {
+            keys[28] = if keys[28] & SHIFT == 0 { 2 } else { 0 };
+        }
+        keys
+    }
+}
 fn ipad_keys(mut keys: [u8; 30], map_ctrl: bool) -> [u8; 30] {
     if !map_ctrl {
         return keys;
@@ -130,6 +158,7 @@ impl State {
             }
             self.armed = false;
             self.keys.fill(0);
+            self.caps.press(false);
             self.buttons = 0;
             if self.tx.try_send(Event::Leave).is_err() {
                 HEART.store(0, SeqCst);
@@ -170,6 +199,10 @@ impl State {
             return true;
         }
         let u = usage(k.scanCode, k.flags & 1 != 0);
+        if u == 57 || k.vkCode == 0x14 {
+            self.caps.press(k.flags & LLKHF_UP == 0);
+            return true;
+        }
         if u == 0 {
             return true;
         }
@@ -182,7 +215,10 @@ impl State {
             self.keys[i] |= bit
         }
         if old != self.keys[i] {
-            self.emit(Event::Key(ipad_keys(self.keys, self.cfg.ctrl_command)));
+            self.emit(Event::Key(self.caps.apply(
+                ipad_keys(self.keys, self.cfg.ctrl_command),
+                (k.flags & LLKHF_UP == 0).then_some(u),
+            )));
         }
         true
     }
@@ -483,6 +519,7 @@ pub fn run(tx: Sender<Event>, cfg: Config, enable_sync: bool) -> bool {
                 y: 0.,
                 buttons: 0,
                 keys: [0; 30],
+                caps: CapsLock::default(),
                 anchor: POINT::default(),
                 armed: false,
                 window: hwnd,
@@ -574,6 +611,7 @@ mod tests {
             y: 0.5,
             buttons: 0,
             keys: [0; 30],
+            caps: CapsLock::default(),
             anchor: POINT { x: 100, y: 200 },
             armed: false,
             window: null_mut(),
@@ -658,6 +696,30 @@ mod tests {
                 assert_eq!(ipad_keys(k, true), out);
             }
         }
+    }
+    #[test]
+    fn caps_lock_ignores_repeat_and_preserves_shortcuts() {
+        assert_eq!(usage(58, false), 57);
+        let mut caps = CapsLock::default();
+        caps.press(true);
+        caps.press(true);
+        caps.press(false);
+        let mut keys = [0; 30];
+        for u in 4..=29 {
+            keys.fill(0);
+            keys[u / 8] |= 1 << (u % 8);
+            for (mods, expected) in [(0, 2), (2, 0), (32, 0), (8, 8), (4, 4), (1, 1), (10, 10)] {
+                keys[28] = mods;
+                assert_eq!(caps.apply(keys, Some(u as u8))[28], expected);
+            }
+        }
+        keys.fill(0);
+        keys[3] = 64; // 1
+        assert_eq!(caps.apply(keys, Some(30)), keys);
+        keys[0] = 16;
+        assert_eq!(caps.apply(keys, Some(30)), keys); // overlapping A and 1
+        caps.press(true);
+        assert_eq!(caps.apply(keys, Some(4)), keys);
     }
     #[test]
     fn mapping() {
