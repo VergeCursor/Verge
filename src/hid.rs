@@ -1,0 +1,161 @@
+use super::Result;
+use idevice::{
+    ReadWrite, RemoteXpcClient, xpc,
+    xpc::{Dictionary, XPCObject as X},
+};
+
+pub const MOUSE: u64 = 0x702;
+pub const KEYS: u64 = 0x200;
+pub struct Hid(pub RemoteXpcClient<Box<dyn ReadWrite>>);
+
+fn request(payload: X) -> X {
+    xpc!({"messageType":"Request","featureIdentifier":"com.apple.coredevice.feature.remote.universalhidservice","payload":payload})
+}
+impl Hid {
+    pub async fn list(&mut self) -> Result<Vec<(u64, String)>> {
+        self.0
+            .send_object(
+                request(xpc!({"connectedServices": X::Dictionary(Dictionary::new())})),
+                true,
+            )
+            .await?;
+        let v = self.0.recv().await?;
+        let services = v
+            .as_dictionary()
+            .and_then(|d| d.get("connectedServices"))
+            .and_then(|v| v.as_array())
+            .ok_or("Missing surfaces")?;
+        Ok(services
+            .iter()
+            .filter_map(|s| {
+                let d = s.as_dictionary()?;
+                Some((
+                    d.get("_ServiceID")?.as_unsigned_integer()?,
+                    d.get("Product")?.as_string()?.to_owned(),
+                ))
+            })
+            .collect())
+    }
+}
+
+impl Hid {
+    pub async fn attach(&mut self) -> Result<()> {
+        let before = self.list().await?;
+        if before.iter().any(|s| s.0 == MOUSE)
+            || !before.iter().any(|s| s.0 == crate::GESTURE)
+            || !before
+                .iter()
+                .any(|s| s.0 == KEYS && s.1 == "CoreDevice keyboard")
+        {
+            return Err("Unexpected mapping".into());
+        }
+        // Standard three-button mouse descriptor for registration. CoreDevice
+        // expects UniversalHID report 19 for motion, not a boot mouse packet.
+        let desc: Vec<u8> = vec![
+            5, 1, 9, 2, 161, 1, 9, 1, 161, 0, 5, 9, 25, 1, 41, 3, 21, 0, 37, 1, 149, 3, 117, 1,
+            129, 2, 149, 1, 117, 5, 129, 3, 5, 1, 9, 48, 9, 49, 9, 56, 21, 129, 37, 127, 117, 8,
+            149, 3, 129, 6, 192, 192,
+        ];
+        let product = "iPad USB Mouse";
+        let create = xpc!({"createService":{"_0":{
+            "_ServiceID":MOUSE,"PrimaryUsage":2u64,"PrimaryUsagePage":1u64,"Product":product,"ProductID":1i64,"VendorID":0i64,
+            "DeviceUsagePairs":[{"DeviceUsage":2i64,"DeviceUsagePage":1i64}],
+            "_CoreDevice_codablePropertyStorage":{
+                "Manufacturer":{"string":"Verge Cursor"},"Product":{"string":product},"Transport":{"string":"USB"},
+                "ProductID":{"int":1i64},"VendorID":{"int":0i64},"PrimaryUsage":{"int":2i64},"PrimaryUsagePage":{"int":1i64},
+                "UniversalControlVirtualService":{"bool":true},"ReportDescriptor":{"data":desc},"_ServiceID":{"uint":MOUSE},
+                "DeviceUsagePairs":{"array":[{"dictionary":{"DeviceUsage":{"int":2i64},"DeviceUsagePage":{"int":1i64}}}]}
+            }
+        }}});
+        self.0.send_object(request(create), true).await?;
+        let reply = self.0.recv().await?;
+        if reply
+            .as_dictionary()
+            .and_then(|d| d.get("serviceID"))
+            .and_then(|v| v.as_unsigned_integer())
+            != Some(MOUSE)
+            || !self.present().await?
+        {
+            return Err("Mouse unavailable".into());
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        Ok(())
+    }
+    pub async fn present(&mut self) -> Result<bool> {
+        Ok(self
+            .list()
+            .await?
+            .iter()
+            .any(|s| s.0 == MOUSE && s.1 == "CD-iPad USB Mouse"))
+    }
+    pub async fn detach(&mut self) -> Result<()> {
+        self.0
+            .send_object(request(xpc!({"removeService":{"_0":MOUSE}})), false)
+            .await?;
+        if self.present().await? {
+            return Err("Remove failed".into());
+        }
+        Ok(())
+    }
+    pub async fn send(&mut self, id: u64, data: Vec<u8>) -> Result<()> {
+        // A stalled USB writer must not block reconnection or hold keys indefinitely.
+        tokio::time::timeout(
+            std::time::Duration::from_millis(250),
+            self.0
+                .send_object(request(xpc!({"send":{"_0":data,"_1":id}})), false),
+        )
+        .await??;
+        Ok(())
+    }
+}
+fn timestamp() -> [u8; 8] {
+    static START: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let ns = START
+        .get_or_init(std::time::Instant::now)
+        .elapsed()
+        .as_nanos();
+    ((ns * 24 / 1000 + 1) as u64).to_le_bytes()
+}
+pub fn point(x: f64, y: f64, b: u8) -> Vec<u8> {
+    let mut v = vec![19];
+    for n in [x, y] {
+        v.extend(((n.clamp(0., 1.) * 65536.).round() as i32).to_le_bytes());
+    }
+    v.extend([b, 0]);
+    v.extend(timestamp());
+    v
+}
+pub fn keys(bitmap: &[u8; 30]) -> Vec<u8> {
+    let mut v = vec![1];
+    v.extend(bitmap);
+    v.extend(timestamp());
+    v
+}
+pub fn scroll(phase: u8, dy: i8) -> Vec<u8> {
+    scroll_frame(phase, (dy, dy as f64))
+}
+pub fn scroll_frame(phase: u8, (dy, continuous): (i8, f64)) -> Vec<u8> {
+    let mut v = vec![7, phase, 0, 0, dy as u8, 0, 0, 0, 0];
+    v.extend(((continuous * 65536. / 40.).round() as i32).to_le_bytes());
+    v.extend(timestamp());
+    v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn formats() {
+        assert_eq!(
+            &point(0.5, 0.25, 1)[..11],
+            &[19, 0, 128, 0, 0, 0, 64, 0, 0, 1, 0]
+        );
+        assert_eq!(point(0., 0., 0).len(), 19);
+        assert_eq!(scroll(2, -25).len(), 21);
+        assert_eq!(&scroll(2, -25)[..5], &[7, 2, 0, 0, 231]);
+        let subpixel = scroll_frame(2, (0, -0.25));
+        assert_eq!(subpixel[4], 0);
+        assert_eq!(&subpixel[9..13], &(-410i32).to_le_bytes());
+        assert_eq!(keys(&[0; 30]).len(), 39);
+    }
+}
