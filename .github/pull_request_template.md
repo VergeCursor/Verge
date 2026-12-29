@@ -1,10 +1,16 @@
-## What changes for the user?
+## What changed and why?
+
+<!-- Include the user-visible effect or the specific gap in coverage. -->
 
 ## Related issue
 
-## How I tested
+<!-- Use Closes #123 when this fully resolves an issue. -->
 
-Include commands, observed results and anything still untested. For UI work, include both themes if practical. For live tests, list the device family and OS versions only.
+## Verification
 
-- [ ] I reviewed the diff for unrelated changes and private data.
-- [ ] I added or updated relevant tests or documentation.
+<!-- List commands and results. For UI work include a cropped preview if helpful.
+Say whether you used a physical device, simulated data or preview mode.
+Keep serials, logs, copied content and local paths private. -->
+
+- [ ] I checked the diff for unrelated changes and private data.
+- [ ] I included relevant tests or docs, or explained why they do not apply.

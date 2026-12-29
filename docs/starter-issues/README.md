@@ -1,23 +1,26 @@
-# Contributor backlog
+# Contributor tasks
 
-These are proposed tasks, not reports from users or claims of confirmed hardware bugs. Each starts from an observable code path or a specific gap in test coverage. Check for an existing issue or pull request before starting. No physical iPad is needed.
+[Available first issues](https://github.com/VergeCursor/Verge/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22) · [All open requests for help](https://github.com/VergeCursor/Verge/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22) · [Contributor setup](../../CONTRIBUTING.md)
 
-See [the contributor guide](../../CONTRIBUTING.md) for the preview and test commands. The setup and retry tasks benefit from a maintainer reviewing the state changes before implementation.
+Use GitHub for status, scope and discussion. These examples link directly to the issue so you can see whether someone has already started. None requires a physical iPad.
 
-| Area | Task | Suggested scope |
-| --- | --- | --- |
-| Rust UI | [Show the installed version in App settings](01.md) | Good first issue |
-| Rust UI | [Make the active iPad edge readable without color](02.md) | Good first issue |
-| Accessibility | [Expose the names and states of the custom buttons](03.md) | Discuss first |
-| Accessibility | [Give switches a visible keyboard focus state](04.md) | Good first issue |
-| Accessibility | [Adjust pointer and volume sliders with the keyboard](05.md) | Good first issue |
-| Setup | [Prevent late guide results from showing an obsolete instruction](06.md) | Discuss first |
-| Rust tests | [Test re-entry after an edge crossing without a live hook](07.md) | Good first issue |
-| Rust tests | [Verify fractional scroll travel across the HID boundary](08.md) | Good first issue |
-| Rust tests | [Protect preferences against settings format drift](09.md) | Good first issue |
-| Python | [Recover HTML from clipboard fragments with missing offsets](10.md) | Good first issue |
-| Python tests | [Verify transparent images survive clipboard conversion](11.md) | Good first issue |
-| Python tests | [Verify cleanup when a USB tunnel fails to open](12.md) | Good first issue |
-| Rust UI | [Add a retry path for a failed preference save](13.md) | Discuss first |
-| Documentation | [Collect useful hardware reports without private device data](14.md) | Good first issue |
-| Tooling | [Check links in contributor and setup docs offline](15.md) | Good first issue |
+## First contributions
+
+- [#1 Show the running version in App settings](https://github.com/VergeCursor/Verge/issues/1) — Rust · enhancement
+- [#2 Name the selected iPad edge in the Pointer heading](https://github.com/VergeCursor/Verge/issues/2) — Rust · accessibility
+- [#7 Cover edge re-entry after a return to Windows](https://github.com/VergeCursor/Verge/issues/7) — Rust · tests
+- [#8 Compare partial wheel ticks with one full detent](https://github.com/VergeCursor/Verge/issues/8) — Rust · tests
+- [#9 Round-trip saved preferences through the controller parser](https://github.com/VergeCursor/Verge/issues/9) — Rust · tests
+- [#11 Test transparency and color in clipboard image conversions](https://github.com/VergeCursor/Verge/issues/11) — Python · tests
+- [#14 Add a privacy-safe device compatibility report form](https://github.com/VergeCursor/Verge/issues/14) — documentation
+
+## More involved tasks
+
+- [#3 Expose names and selected states for custom egui buttons](https://github.com/VergeCursor/Verge/issues/3) — Rust · accessibility
+- [#4 Make keyboard focus visible on settings switches](https://github.com/VergeCursor/Verge/issues/4) — Rust · accessibility
+- [#5 Adjust pointer and volume sliders with arrow keys](https://github.com/VergeCursor/Verge/issues/5) — Rust · accessibility
+- [#6 Discard old setup results after the iPad disconnects](https://github.com/VergeCursor/Verge/issues/6) — Rust · bug
+- [#10 Read clipboard HTML when fragment offsets are missing](https://github.com/VergeCursor/Verge/issues/10) — Python · enhancement
+- [#12 Test USB client cleanup on proxy failure and cancellation](https://github.com/VergeCursor/Verge/issues/12) — Python · tests
+- [#13 Let users retry a failed preference save](https://github.com/VergeCursor/Verge/issues/13) — Rust · bug
+- [#15 Catch broken local documentation links in the Windows checks](https://github.com/VergeCursor/Verge/issues/15) — Python · documentation · tests

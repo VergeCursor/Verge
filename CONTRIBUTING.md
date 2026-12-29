@@ -1,29 +1,57 @@
-# Contributing
+# Contributing to Verge
 
-Welcome! You can contribute without owning an iPad. Documentation, accessibility, input tests and clipboard fixtures are good places to start.
+You can work on the controller, settings or sharing without connecting an iPad. For docs and issue forms, use a text editor and Markdown preview on any OS.
 
-## Your first pull request
+## Find a task
 
-1. Look through the [starter tasks](docs/starter-issues/README.md) and check open issues for work already underway. Comment on the issue you want to tackle or propose a small change.
-2. Fork the repository, clone your fork and create a branch with `git switch -c improve-pointer-hint`. Choose a branch name that describes your change.
-3. Follow the [Windows prerequisites](README.md#requirements). Pick the smallest test path below for your change. Documentation edits need no compiler.
-4. Review `git diff` for unrelated changes or private data. Commit the relevant files and open a pull request against `main`. Link the issue, explain the user-visible effect and list what you tested.
+- [Good first issues](https://github.com/VergeCursor/Verge/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22) have a small scope, a starting file and checks you can run without a device.
+- [Help wanted beyond first issues](https://github.com/VergeCursor/Verge/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22%20-label%3A%22good%20first%20issue%22) includes work on accessibility, state changes and failure recovery.
+- Browse by [Rust](https://github.com/VergeCursor/Verge/labels/Rust), [Python](https://github.com/VergeCursor/Verge/labels/Python), [accessibility](https://github.com/VergeCursor/Verge/labels/accessibility) or [tests](https://github.com/VergeCursor/Verge/labels/tests).
 
-If you get stuck, share the failing step and a redacted error. We can help narrow down the problem. Please keep feedback specific and respectful. Contributions are submitted under the [MIT license](LICENSE). Include origin and licensing details for any new asset.
+Read the latest comments and [open PRs](https://github.com/VergeCursor/Verge/pulls) before starting. A short comment with your approach helps avoid duplicate work. If a ticket is already underway, consider reviewing the PR. For a larger change, discuss the design first.
 
-## Test without hardware
+See the [task directory](docs/starter-issues/README.md) for examples by area. GitHub shows current status and discussion.
 
-| Change | PowerShell from the repository root |
+## Run one check
+
+Fork [Verge](https://github.com/VergeCursor/Verge/fork), clone your fork, then run `git switch -c describe-your-change` from the checkout. Use PowerShell on Windows x64 for code changes.
+
+**Rust** needs rustup, Visual Studio C++ Build Tools and a Windows SDK for the same toolchain as CI. These commands select it for this PowerShell session. If you already use the repository's LLVM-MinGW toolchain, keep it.
+
+```powershell
+rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rustfmt
+$env:RUSTUP_TOOLCHAIN = "stable-x86_64-pc-windows-msvc"
+```
+
+**Python** needs 64-bit Python 3.11 on PATH as `python`. The Python test path creates a local virtual environment and installs the dependencies. No Rust installation is needed for Python-only changes.
+
+| What changed | Run from the repository root |
 | --- | --- |
-| Controller or settings | `./build.ps1 -Test` |
-| Try the controls without installing input hooks | `& ".\iPad USB\ipad-settings.exe" --preview` |
-| First Python setup and full suite | `./build.ps1 -Test -WithSync` |
-| Python tests after setup | `./.venv/Scripts/python.exe -B -m unittest` |
-| Markdown | Preview headings, links and code samples |
+| Windows input, USB reports, scrolling | `./build.ps1 -TestOnly Controller` |
+| Settings, setup guide, theme | `./build.ps1 -TestOnly Settings` |
+| Shared preferences | Run both Rust commands |
+| Clipboard, audio, device selection, setup helper | `./build.ps1 -TestOnly Python` |
+| All three suites | `./build.ps1 -TestOnly All` |
+| One Python test class after setup | `./.venv/Scripts/python.exe -B -m unittest test_bridge.Formats` |
+| Website | Open [site/index.html](site/index.html) locally. Check Setup, keyboard navigation and a narrow viewport. Downloads are assembled separately. |
 
-Preview is temporary. It skips writing preferences and does not forward input. Check interface changes in both themes and at the smallest window size. Use synthetic examples for clipboard and log tests.
+The first run downloads dependencies. Test-only commands leave the running app and its preferences alone. Apple Devices, Developer Mode and the installer are only needed for their respective live checks. Use synthetic examples for clipboard and log tests.
 
-The [installer notes](installer/README.md) describe clean builds and release checks. To inspect the guide without any iPad actions, append `--setup` to the preview command above.
+## Preview the UI
+
+```powershell
+cargo run --release --locked --manifest-path settings/Cargo.toml -- --preview
+```
+
+Append `--setup` for the simulated setup guide. Preview skips writing preferences and forwarding input. Check both themes and minimum window size. A standalone Cargo preview may show sharing as unavailable since it runs outside the packaged folder. To test the bundled layout, quit any running copy, follow the [build instructions](README.md#build-and-start), then run `& ".\iPad USB\ipad-settings.exe" --preview`.
+
+## Open a pull request
+
+1. Run the relevant checks above and review `git diff --check` and `git status --short`. Keep local settings, device data and binaries out of commits.
+2. Keep the change focused. Include a regression test for a reproducible bug. Commit with a message describing the behavior and push your branch to your fork.
+3. Open a PR against `VergeCursor/Verge:main`. Link the issue with `Closes #123` using the actual issue number. Describe the effect and what you could verify. A clear note that no hardware was tested is useful.
+
+If you get stuck, share the failing step and a redacted error. Follow [SECURITY.md](SECURITY.md) for sensitive reports. Contributions are submitted under the [MIT license](LICENSE). Document the origin and license of new assets.
 
 ## Code map
 
@@ -52,6 +80,4 @@ Automated tests do not need an iPad. For live changes use a disposable note and 
 
 Report hardware model, OS versions, display scaling, steps and observed behavior. Follow the [privacy guidelines](SECURITY.md).
 
-## Before release
-
-Test a clean installation on another PC. Confirm supported devices from hardware results. Review tracked files, dependency notices, artwork rights, the private reporting channel and the final project name. Keep local configuration, Apple files, developer images and binaries out of the source tree.
+For packaging and clean-install checks, see the [installer notes](installer/README.md).
