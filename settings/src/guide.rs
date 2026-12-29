@@ -154,6 +154,16 @@ impl App {
                 ],
                 "Finish setup",
             ),
+            _ if busy && self.guide.result != Some(11) => (
+                "Checking Developer Mode",
+                [
+                    "Keep your iPad connected and unlocked.",
+                    "Verge asks iPadOS to show the switch if needed.",
+                    "Only you can enable it on the iPad.",
+                    "",
+                ],
+                "",
+            ),
             _ if busy => (
                 "Preparing your iPad",
                 [
@@ -170,8 +180,18 @@ impl App {
                     [
                         "Open Settings > Privacy & Security > Developer Mode.",
                         "This reduces device security. Enable only if you agree.",
-                        "Restart, unlock and confirm on the iPad. Reconnect it,",
-                        "then check again. This app never restarts your iPad.",
+                        "Restart, unlock and tap Enable. Enter your passcode.",
+                        "Reconnect the iPad and click Check again.",
+                    ],
+                    "Check again",
+                ),
+                Some(16) => (
+                    "Check the switch on iPad",
+                    [
+                        "Open Settings > Privacy & Security > Developer Mode.",
+                        "Enabling it reduces security. Restart and confirm on iPad.",
+                        "Verge could not read the status. Reconnect and retry.",
+                        "If this repeats, this version may be unsupported.",
                     ],
                     "Check again",
                 ),
@@ -226,14 +246,14 @@ impl App {
                     "Try again",
                 ),
                 _ => (
-                    "Check developer services",
+                    "Find Developer Mode",
                     [
-                        "USB input requires Developer Mode on your iPad.",
-                        "This check can reveal the option in Privacy & Security.",
-                        "You decide whether to enable it on the iPad.",
-                        "No download or restart happens during this check.",
+                        "New iPads may hide Developer Mode until requested.",
+                        "Click below, then open Settings > Privacy & Security.",
+                        "Turning it on reduces security and requires a restart.",
+                        "This button only checks and reveals the switch.",
                     ],
-                    "Check iPad",
+                    "Show Developer Mode",
                 ),
             },
         };

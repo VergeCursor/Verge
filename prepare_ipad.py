@@ -5,7 +5,7 @@ import logging
 import sys
 
 from packaging.version import Version
-from pymobiledevice3.exceptions import AlreadyMountedError
+from pymobiledevice3.exceptions import AlreadyMountedError, MessageNotSupportedError
 from pymobiledevice3.remote.userspace_tunnel import UserspaceRsdTunnel
 from pymobiledevice3.services.amfi import AmfiService
 from pymobiledevice3.services.mobile_image_mounter import (
@@ -17,6 +17,7 @@ from pymobiledevice3.services.mobile_image_mounter import (
 from ipad_usb import trusted_ipad, usb_provider
 
 READY, ENABLE, MOUNT, UNSUPPORTED, RETRY, FAILED = 0, 10, 11, 12, 13, 14
+STATUS_UNKNOWN = 16
 
 
 async def prepare(action):
@@ -27,8 +28,16 @@ async def prepare(action):
         version = Version(device.product_version)
         if version < Version("17"):
             return UNSUPPORTED
-        async with MobileImageMounterService(device) as mounter:
-            enabled = await mounter.query_developer_mode_status()
+        try:
+            async with MobileImageMounterService(device) as mounter:
+                enabled = await mounter.query_developer_mode_status()
+        except MessageNotSupportedError:
+            # Revealing the switch is independent of querying its status.
+            # Never infer permission to mount from a missing status.
+            if action != "check":
+                return FAILED
+            await AmfiService(device).reveal_developer_mode_option_in_ui()
+            return STATUS_UNKNOWN
         if not enabled:
             if action == "check":
                 await AmfiService(device).reveal_developer_mode_option_in_ui()

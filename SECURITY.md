@@ -12,7 +12,7 @@ F12 pauses input. Sharing stays on by default. Enable **Pause clipboard and audi
 
 ## Setup and downloads
 
-Normal input, clipboard and audio use the local USB connection. Choosing Get Apple Devices opens the Microsoft Store listing in a browser. Check iPad queries the trusted device and can reveal the Developer Mode switch. Enabling Developer Mode is a separate decision on the iPad.
+Normal input, clipboard and audio use the local USB connection. Choosing Get Apple Devices opens the Microsoft Store listing in a browser. Show Developer Mode queries the trusted device and can reveal the Developer Mode switch. Enabling Developer Mode is a separate decision on the iPad.
 
 Download and mount uses pymobiledevice3 and the [DeveloperDiskImage repository](https://github.com/doronz88/DeveloperDiskImage) on GitHub. This contacts external services and can send hardware identifiers and personalization data to Apple for signing. Image downloads may remain in the shared developer cache. The helper requests no replacement of existing images. The installer contains no device images or trust records.
 

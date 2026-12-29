@@ -15,7 +15,7 @@ The x64 MSI includes the controller, setup guide, clipboard and audio helper, an
 1. Quit any earlier tray copy. Open `VergeCursor-Setup.msi` and follow the Windows installer. Keep the launch option checked or open **Verge Cursor** from Start.
 2. The guide checks for [Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k). Install and open it if prompted. Connect one unlocked iPad with a USB data cable.
 3. Select your iPad in Apple Devices and confirm trust on both devices. Only trust a computer you control. Enter your passcode on the iPad.
-4. If asked, click **Check iPad** to reveal the [Developer Mode setting](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Developer Mode reduces device security. To proceed, turn it on under **Settings > Privacy & Security** on iPad, restart and confirm on the device.
+4. If asked, click **Show Developer Mode** to reveal the [Developer Mode setting](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Developer Mode reduces device security. To proceed, turn it on under **Settings > Privacy & Security** on iPad, restart, unlock, confirm on the device and click **Check again** in Verge.
 5. If required, **Download and mount** requests a compatible developer image. This needs internet access. [Read the setup privacy details](SECURITY.md) before proceeding. When connected, choose **Finish setup** and try crossing the right edge. Press F12 to return.
 
 Already prepared devices skip completed steps. Reopen **App settings > Setup guide** after an iPad restart or update if required. The setup helper targets iPadOS 17 or later. An available input service and compatible image are still required.

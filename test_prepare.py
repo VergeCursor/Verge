@@ -34,6 +34,13 @@ class Preparation(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await setup.prepare("mount"), setup.ENABLE)
         self.mount.assert_not_awaited()
 
+    async def test_missing_status_still_allows_reveal_but_never_mounts(self):
+        self.mode.side_effect = setup.MessageNotSupportedError("QueryDeveloperModeStatus", {})
+        self.assertEqual(await setup.run("check"), setup.STATUS_UNKNOWN)
+        self.assertEqual(await setup.run("mount"), setup.FAILED)
+        self.amfi.reveal_developer_mode_option_in_ui.assert_awaited_once()
+        self.mount.assert_not_awaited()
+
     async def test_mount_preserves_existing_image(self):
         self.mount.side_effect = setup.AlreadyMountedError()
         self.assertEqual(await setup.run("mount"), setup.READY)
