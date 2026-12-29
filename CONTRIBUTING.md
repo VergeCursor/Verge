@@ -10,6 +10,8 @@ You can work on the controller, settings or sharing without connecting an iPad. 
 
 Read the latest comments and [open PRs](https://github.com/VergeCursor/Verge/pulls) before starting. A short comment with your approach helps avoid duplicate work. If a ticket is already underway, consider reviewing the PR. For a larger change, discuss the design first.
 
+See the [task directory](docs/starter-issues/README.md) for examples by area. GitHub shows current status and discussion.
+
 ## Run one check
 
 Fork [Verge](https://github.com/VergeCursor/Verge/fork), clone your fork, then run `git switch -c describe-your-change` from the checkout. Use PowerShell on Windows x64 for code changes.

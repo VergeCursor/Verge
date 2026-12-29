@@ -8,7 +8,7 @@ Control native iPad apps with a Windows mouse and keyboard over USB, share your 
 
 ![Verge Cursor with Windows and iPad Notes](site/devices.png)
 
-[Find a good first issue](https://github.com/VergeCursor/Verge/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) · [Help wanted](https://github.com/VergeCursor/Verge/labels/help%20wanted) · [Test without an iPad](CONTRIBUTING.md#run-one-check)
+[Find a good first issue](https://github.com/VergeCursor/Verge/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) Â· [Help wanted](https://github.com/VergeCursor/Verge/labels/help%20wanted) Â· [Test without an iPad](CONTRIBUTING.md#run-one-check)
 
 ## How it works
 
