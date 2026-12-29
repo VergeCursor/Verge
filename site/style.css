@@ -19,9 +19,10 @@ h1{font-size:clamp(40px,8.4vw,132px)}
 small strong{color:#eee}small{display:block;margin:16px 0 0;color:#999;font-size:13px}
 figure{position:relative;margin:clamp(44px,7vh,90px) auto 0;width:min(90%,1220px)}
 img{display:block;width:100%;height:auto}
-.pointer{position:absolute;top:50%;left:32%;width:1.65%;aspect-ratio:1;animation:cross 3.5s ease-in-out both}
-.pointer svg{position:absolute;inset:0;width:100%;animation:arrow 3.5s step-end both}
-.pointer .ipad{width:72%;opacity:0;animation-name:ipad}
+.tether{position:absolute;inset:0;width:100%;pointer-events:none}
+.pointer{position:absolute;top:50%;left:32%;width:1.65%;aspect-ratio:1;}
+.pointer svg{position:absolute;inset:0;width:100%;}
+.pointer .ipad{width:72%;opacity:0}
 @keyframes cross{
   0%,16%{left:32%;top:50%}
   51%{left:53%;top:44%}
@@ -47,7 +48,7 @@ footer{border-top:1px solid #282828;padding:32px 0;color:#aaa;font-size:14px}
  figure{width:99%}.pointer{width:2.5%}.info{grid-template-columns:1fr;padding:55px 0}
  summary{font-size:19px}footer{font-size:12px}
 }
-@media(prefers-reduced-motion:reduce){*,:after{animation:none!important;transition:none!important}.pointer .ipad{display:none}}
+@media(prefers-reduced-motion:reduce){*,:after{transition:none!important}}
 
 @media(min-width:1000px) and (max-height:1000px){
  .hero{padding-top:5vh}
@@ -63,3 +64,12 @@ h1{width:min(84%,7em);margin:auto}
 h2,.actions,summary{font-weight:400}
 .hero p{font-size:clamp(16px,1.35vw,22px)}
 @media(max-width:700px){h1{width:88%}.hero p{max-width:90%}}
+
+.playing .pointer{animation:cross 3.5s ease-in-out both}
+.playing .pointer svg{animation:arrow 3.5s step-end both}
+.playing .pointer .ipad{animation-name:ipad}
+.replay{position:absolute;inset:0 0 -44px;border:0;padding:0;background:transparent;width:100%;height:calc(100% + 44px);cursor:pointer}
+.replay span{position:absolute;bottom:0;left:0;right:0;line-height:40px;font:14px/40px Shippori,sans-serif;color:#ccc}
+.replay span:before{content:"\21bb";margin-right:7px;font:18px Arial}
+.replay:focus-visible{outline:2px solid white;border-radius:12px}
+.hero{padding-bottom:max(90px,9vw)}
