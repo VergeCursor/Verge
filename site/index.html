@@ -9,11 +9,8 @@
 <link rel="icon" href="VergeLogo.png" type="image/png">
 <script>
   // A reload starts at the hero. Keep direct Setup links and back navigation intact.
-  if (performance.getEntriesByType("navigation")[0]?.type === "reload") {
+  if (!location.hash && performance.getEntriesByType("navigation")[0]?.type === "reload") {
     history.scrollRestoration = "manual";
-    if (location.hash === "#setup") {
-      history.replaceState(history.state, "", location.href.split("#")[0]);
-    }
     window.addEventListener("pageshow", () => {
       requestAnimationFrame(() => {
         window.scrollTo(0, 0);
@@ -46,11 +43,31 @@
 <script src="handoff.js"></script>
 </section>
 <section class="info" id="setup" tabindex="-1">
-<h2>One desk.<br>Two devices.</h2>
-<div>
+<div class="guide">
+<h2>Get connected.</h2>
+<p>Windows x64, an iPad running iPadOS 17 or later and a USB data cable. Support varies by model and iPadOS version.</p>
+<ol>
+<li><h3>Install on Windows</h3>
+<p>Open <a href="https://apps.microsoft.com/detail/9np83lwlpz9k">Apple Devices</a> from the Microsoft Store and install it if needed. Run the Verge installer, then open Verge. To return later, choose <strong>App settings → Setup guide</strong>.</p></li>
+<li><h3>Connect and trust</h3>
+<p>Connect just one unlocked iPad. Select it in Apple Devices and click <strong>Trust</strong>. Tap <strong>Trust</strong> on the iPad and enter your passcode there. Only trust a computer you control.</p></li>
+<li id="developer-mode"><h3>Reveal Developer Mode</h3>
+<p>If the switch is missing, click <strong>Show Developer Mode</strong> in Verge on Windows. Earlier builds call it <strong>Check iPad</strong>. Reopen <strong>Settings → Privacy &amp; Security</strong> on the iPad and look for <strong>Developer Mode</strong>.</p>
+<p><a href="https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device">Developer Mode</a> reduces device security. If you agree, turn it on, restart the iPad, unlock it and confirm when prompted. Reconnect and click <strong>Check again</strong> in Verge.</p></li>
+<li><h3>Finish setup</h3>
+<p>If prompted, choose <strong>Download and mount</strong>. This needs internet access and sends device identifiers to Apple for signing. Keep the iPad connected and unlocked until you see <strong>Finish setup</strong>.</p></li>
+<li><h3>Cross the edge</h3>
+<p>Move past the right edge of your main display. Choose another edge in <strong>Pointer</strong> if needed. Press <strong>F12</strong> to return to Windows and pause Verge.</p></li>
+</ol>
+</div>
+<div class="questions">
+<h2>Quick help.</h2>
+<details><summary>Developer Mode still missing?</summary>
+<p>Unlock the iPad and make sure Apple Devices can see it. Disconnect other Apple devices, reconnect the iPad and confirm trust. Reopen the setup guide and repeat <a href="#developer-mode">the Developer Mode step</a>. Verge can request the switch over USB. Only you can enable it on the iPad.</p></details>
+<details><summary>Blue outline around controls?</summary>
+<p>To remove the outline and keep the keyboard hidden, leave <strong>Hide iPad on-screen keyboard</strong> on in Verge. On iPad, go to <strong>Settings → Accessibility → Keyboards &amp; Typing → Full Keyboard Access</strong> and turn it off.</p>
+<p>If you use Full Keyboard Access for navigation, leave it on. Turn off keyboard hiding in Verge instead, then move back to Windows and cross over again.</p></details>
 <details><summary>Is this a second monitor?</summary><p>No. The iPad runs its own apps. Verge sends mouse and keyboard input over USB, so you can work in iPadOS without extending or mirroring the Windows desktop.</p></details>
-<details open><summary>Get connected</summary><p>Install Verge Cursor on a Windows x64 PC, then open <a href="https://apps.microsoft.com/detail/9np83lwlpz9k">Apple Devices</a>. Connect one unlocked iPad with a USB data cable and confirm trust on both devices.</p>
-<p>The guide targets iPadOS 17 or later. It requires Developer Mode, which reduces device security, and may need to download a developer image. Compatibility varies by model and OS version.</p></details>
 <details><summary>Move between screens</summary><p>Choose where your iPad sits in Pointer settings. Move through that edge of your primary display to control native iPad apps. Move back across the same edge to return, or press F12 to pause.</p></details>
 <details><summary>Copy here, paste there</summary><p>Turn on clipboard sync in Sharing. Copy text, a link or an image on either device, then paste on the other. Leave Ctrl as Command on for familiar Windows shortcuts. Files and some formatting won’t transfer.</p></details>
 <details><summary>Listen to both devices</summary><p>Enable playback in Sharing to hear iPad audio alongside Windows through your PC headphones. Adjust the mix in the app. The iPad speaker can still play if you raise its volume.</p></details>

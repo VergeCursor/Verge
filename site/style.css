@@ -73,3 +73,16 @@ h2,.actions,summary{font-weight:400}
 .replay span:before{content:"\21bb";margin-right:7px;font:18px Arial}
 .replay:focus-visible{outline:2px solid white;border-radius:12px}
 .hero{padding-bottom:max(90px,9vw)}
+
+.info{align-items:start;scroll-margin-top:16px}
+.info h2{font-size:clamp(34px,4.1vw,58px);margin:0 0 26px}
+.guide p{color:#bbb;margin:0 0 14px;line-height:1.6}
+.guide a{text-decoration:underline;text-underline-offset:3px}
+.info strong,.guide a{font-weight:400;color:#fff}
+.guide ol{padding:0;margin:32px 0 0;list-style:none;counter-reset:step}
+.guide li{counter-increment:step;position:relative;padding:20px 0 10px 42px;border-top:1px solid #303030;scroll-margin-top:20px}
+.guide li:before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:25px;font:14px/1.5 Arial,sans-serif;color:#aaa}
+.guide h3{font-size:21px;letter-spacing:-.035em;font-weight:400;margin:0 0 8px}
+.questions summary{position:relative;padding-right:28px}
+.questions summary:after{position:absolute;right:0;top:19px}
+@media(max-width:860px){.info{grid-template-columns:1fr;gap:50px}.guide li{padding-left:34px}}
