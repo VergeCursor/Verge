@@ -132,11 +132,8 @@ pub fn keys(bitmap: &[u8; 30]) -> Vec<u8> {
     v
 }
 pub fn scroll(phase: u8, dy: i8) -> Vec<u8> {
-    scroll_frame(phase, (dy, dy as f64))
-}
-pub fn scroll_frame(phase: u8, (dy, continuous): (i8, f64)) -> Vec<u8> {
     let mut v = vec![7, phase, 0, 0, dy as u8, 0, 0, 0, 0];
-    v.extend(((continuous * 65536. / 40.).round() as i32).to_le_bytes());
+    v.extend((i32::from(dy) * 65536 / 40).to_le_bytes());
     v.extend(timestamp());
     v
 }
@@ -153,9 +150,7 @@ mod tests {
         assert_eq!(point(0., 0., 0).len(), 19);
         assert_eq!(scroll(2, -25).len(), 21);
         assert_eq!(&scroll(2, -25)[..5], &[7, 2, 0, 0, 231]);
-        let subpixel = scroll_frame(2, (0, -0.25));
-        assert_eq!(subpixel[4], 0);
-        assert_eq!(&subpixel[9..13], &(-410i32).to_le_bytes());
+        assert_eq!(&scroll(1, -1)[9..13], &(-1638i32).to_le_bytes());
         assert_eq!(keys(&[0; 30]).len(), 39);
     }
 }

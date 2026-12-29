@@ -151,7 +151,11 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
         if wheel.open && (due || ticks.try_recv().is_ok()) {
             due = false;
             if let Some((phase, delta)) = wheel.step() {
-                h.send(GESTURE, hid::scroll_frame(phase, delta)).await?;
+                if phase == 1 {
+                    h.send(GESTURE, hid::point(pos.0, pos.1, 0)).await?;
+                    h.send(GESTURE, hid::scroll(128, 0)).await?;
+                }
+                h.send(GESTURE, hid::scroll(phase, delta)).await?;
                 if phase == 4 {
                     ticks.close();
                 }
@@ -212,11 +216,6 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
             }
             Event::Wheel(d) => {
                 if wheel.push(d) {
-                    h.send(GESTURE, hid::point(pos.0, pos.1, 0)).await?;
-                    h.send(GESTURE, hid::scroll(128, 0)).await?;
-                    if let Some((phase, delta)) = wheel.step() {
-                        h.send(GESTURE, hid::scroll_frame(phase, delta)).await?;
-                    }
                     ticks = frame_clock(wheel::PERIOD_US);
                 }
             }

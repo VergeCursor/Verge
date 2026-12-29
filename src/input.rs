@@ -205,7 +205,9 @@ impl State {
             self.armed = false;
             return false;
         }
-        if p.flags & 1 != 0 {
+        // Wheel utilities can re-emit physical detents as injected messages.
+        // Only motion can trigger a handoff. Never accept synthetic motion.
+        if p.flags & LLMHF_INJECTED != 0 && !(self.active && m == WM_MOUSEWHEEL) {
             return false;
         }
         if !self.active {
@@ -590,6 +592,18 @@ mod tests {
                 panic!()
             };
             assert_eq!(b, expected);
+        }
+        for (flags, delta) in [(0, 120i16), (LLMHF_INJECTED, -120), (0, 30)] {
+            let sample = MSLLHOOKSTRUCT {
+                flags,
+                mouseData: (delta as u32) << 16,
+                ..Default::default()
+            };
+            assert!(state.mouse(WM_MOUSEWHEEL, &sample));
+            let Event::Wheel(distance) = rx.try_recv().unwrap() else {
+                panic!()
+            };
+            assert_eq!(distance, delta as f64 / 120. * 36.);
         }
         for (scan, flags) in [(42, 0), (30, 0), (30, 128), (42, 128)] {
             assert!(state.key(&KBDLLHOOKSTRUCT {

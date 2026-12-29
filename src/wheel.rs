@@ -1,5 +1,5 @@
 //! A detent adds travel to one running gesture. Preserve subpixel travel in
-//! the accelerated axis even on frames without a whole raw wheel count.
+//! the accumulator until iPadOS can consume a nonzero wheel count.
 pub(super) const PERIOD_US: u64 = 8_333;
 const FRAMES: usize = 36;
 const GRACE: usize = 10;
@@ -48,13 +48,13 @@ impl Wheel {
         self.left = FRAMES + GRACE;
         begin
     }
-    pub(super) fn step(&mut self) -> Option<(u8, (i8, f64))> {
+    pub(super) fn step(&mut self) -> Option<(u8, i8)> {
         if !self.open {
             return None;
         }
         if self.left == 0 {
             self.open = false;
-            return std::mem::take(&mut self.started).then_some((4, (0, 0.)));
+            return std::mem::take(&mut self.started).then_some((4, 0));
         }
         self.left -= 1;
         let travel = self.frames[0];
@@ -70,26 +70,36 @@ impl Wheel {
         }
         self.carry += continuous;
         let raw = self.carry.round().clamp(-120., 120.);
+        // A zero begin is indistinguishable from an empty gesture to some
+        // receivers. Keep both axes in sync and retain fractional movement.
+        if raw == 0. {
+            return None;
+        }
         self.carry -= raw;
         let phase = if self.started { 2 } else { 1 };
         self.started = true;
-        Some((phase, (raw as i8, continuous)))
+        Some((phase, raw as i8))
     }
 }
 #[test]
-fn smooth_detent() {
-    let mut w = Wheel::default();
-    w.push(36.);
-    let frames: Vec<_> = (0..FRAMES).map(|_| w.step().unwrap().1.1).collect();
-    assert!((frames.iter().sum::<f64>() - 36.).abs() < 1e-8);
-    assert!(frames.iter().all(|d| *d > 0.));
-    assert!(frames.windows(2).all(|d| (d[1] - d[0]).abs() < 0.32));
-    assert!(frames.last().unwrap() < &0.01);
-    for _ in 0..GRACE {
-        assert!(w.step().is_none());
+fn no_empty_scroll_begins_or_updates() {
+    for d in [3.6, 36., 61.2, 144., -61.2, -36.] {
+        let mut w = Wheel::default();
+        w.push(d);
+        let frames: Vec<_> = (0..FRAMES + GRACE + 1).filter_map(|_| w.step()).collect();
+        assert_eq!(frames[0].0, 1);
+        assert_eq!(frames.last(), Some(&(4, 0)));
+        assert!(
+            frames[..frames.len() - 1]
+                .iter()
+                .all(|f| f.1.signum() == d.signum() as i8)
+        );
+        assert_eq!(
+            frames.iter().map(|f| f.1 as i32).sum::<i32>(),
+            d.round() as i32
+        );
+        assert!(!w.open);
     }
-    assert_eq!(w.step(), Some((4, (0, 0.))));
-    assert!(!w.open);
 }
 #[test]
 fn wheel_response() {
@@ -105,22 +115,22 @@ fn wheel_response() {
             }
         }
         assert_eq!(events.first().unwrap().0, 1);
-        assert_eq!(events.last(), Some(&(4, (0, 0.))));
+        assert_eq!(events.last(), Some(&(4, 0)));
         assert!(
             events[1..events.len() - 1]
                 .iter()
-                .all(|&(p, d)| p == 2 && d.1 < 0.)
+                .all(|&(p, d)| p == 2 && d < 0)
         );
-        assert_eq!(events.iter().map(|e| e.1.0 as i32).sum::<i32>(), -360);
+        assert_eq!(events.iter().map(|e| e.1 as i32).sum::<i32>(), -360);
     }
 }
 #[test]
 fn reverse_mid_swipe() {
     let mut w = Wheel::default();
     w.push(72.);
-    assert_eq!(w.step().unwrap().0, 1);
+    assert_eq!((0..FRAMES).find_map(|_| w.step()).unwrap().0, 1);
     assert!(!w.push(-36.));
-    let (p, d) = w.step().unwrap();
+    let (p, d) = (0..FRAMES).find_map(|_| w.step()).unwrap();
     assert_eq!(p, 2);
-    assert!(d.1 < 0.);
+    assert!(d < 0);
 }
