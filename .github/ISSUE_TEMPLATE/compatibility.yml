@@ -1,0 +1,119 @@
+name: Device compatibility report
+description: Share which Verge features work on your tested setup
+title: "[Compatibility]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Partial tests are welcome. Choose Untested for every feature you did not
+        personally try. You do not need to enable optional sharing to complete
+        this report.
+
+        Please omit device identifiers (including serial numbers), pairing files,
+        certificates, device logs, copied contents and recordings. Use synthetic
+        test content. Follow [SECURITY.md](https://github.com/VergeCursor/Verge/blob/main/SECURITY.md)
+        for security issues.
+  - type: input
+    id: device
+    attributes:
+      label: iPad model family
+      placeholder: e.g. iPad Air (5th generation)
+    validations:
+      required: true
+  - type: input
+    id: os_versions
+    attributes:
+      label: Windows and iPadOS versions
+      placeholder: e.g. Windows 11 24H2, iPadOS 18.3
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Verge version or Git commit
+      placeholder: Release version, short commit SHA or local build
+    validations:
+      required: true
+  - type: input
+    id: scaling
+    attributes:
+      label: Windows display scaling
+      description: Include the display used for crossing to the iPad, if known.
+      placeholder: e.g. 125%
+  - type: dropdown
+    id: connection
+    attributes:
+      label: USB connection and detection
+      options:
+        - Untested
+        - Works
+        - Partially works
+        - Does not work
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: handoff
+    attributes:
+      label: Pointer handoff between Windows and iPad
+      options:
+        - Untested
+        - Works
+        - Partially works
+        - Does not work
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: typing
+    attributes:
+      label: Keyboard input (typing)
+      options:
+        - Untested
+        - Works
+        - Partially works
+        - Does not work
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: scrolling
+    attributes:
+      label: Scrolling
+      options:
+        - Untested
+        - Works
+        - Partially works
+        - Does not work
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: clipboard
+    attributes:
+      label: Optional clipboard sharing
+      options:
+        - Untested
+        - Works
+        - Partially works
+        - Does not work
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: audio
+    attributes:
+      label: Optional audio sharing
+      options:
+        - Untested
+        - Works
+        - Partially works
+        - Does not work
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Observations and steps (optional)
+      description: Describe the tested feature, direction and behavior. Use only redacted descriptions; do not paste logs, copied data or identifying information.
