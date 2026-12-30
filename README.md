@@ -6,7 +6,9 @@ Control native iPad apps with a Windows mouse and keyboard over USB, share your 
 
 **Unsigned Windows preview.** [Installer](https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Setup.msi) · [Portable ZIP](https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Portable-x64.zip) · [Checksums and source](https://github.com/VergeCursor/Verge/releases/tag/v0.1.4)
 
-Windows may show an unknown publisher warning. Verify the download before running it. The original prototype was tested on Windows 11 with an iPad17,3 running iPadOS 27.2. Other models, including iPad 10, can pass device discovery but still need hardware testing.
+Windows may show an unknown publisher warning. Verify the download before running it. The original prototype was tested on Windows 11 with an iPad17,3 running iPadOS 27.2.
+
+A tester confirmed the [USB-15 setup fix](#connection-and-settings) on an **iPad 10** (iPad13,18) running iPadOS 26.7.3. The fix is in the source on `main`. The v0.1.4 downloads above predate it.
 
 ![Verge Cursor with Windows and iPad Notes](site/devices.png)
 
@@ -138,7 +140,7 @@ For the standalone **Verge Check** build, quit Verge from the tray and connect o
 | USB-14 | Expected keyboard interface missing |
 | USB-16, USB-17 | Mouse registration or live verification |
 
-Older checks can report **USB-15** on an iPad with Universal HID and no gesture interface. This preview lets the pointer and keyboard connect in that case and disables wheel reports. Use the iPad touchscreen for scrolling. The discovery report came from an iPad13,18 running 26.7.3. Live pointer operation on that configuration still needs verification.
+Older checks can report **USB-15** when an iPad offers Universal HID without a gesture interface. Verge now lets pointer and keyboard setup continue and waits for the mouse to respond before showing **Finish setup**. On these devices, use the iPad touchscreen for scrolling. Wheel settings return when you connect an iPad with gesture support.
 
 After a USB-13 result, close other input tools and retry. If the device still reports a mouse in use, restart the iPad and rerun setup. For other failures, include the code, iPadOS and Windows versions when reporting. Leave out serial numbers and pairing records.
 
