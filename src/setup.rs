@@ -13,7 +13,7 @@ pub const DISCOVERY: usize = 11;
 pub const SESSION: usize = 12;
 pub const MOUSE_BUSY: usize = 13;
 pub const KEYBOARD: usize = 14;
-pub const GESTURES: usize = 15;
+pub const BASIC: usize = 18;
 pub const REGISTER: usize = 16;
 pub const VERIFY: usize = 17;
 
@@ -30,7 +30,7 @@ pub fn hint(stage: usize) -> &'static str {
         SESSION => "The iPad input service did not respond.",
         MOUSE_BUSY => "Close other input tools and restart the iPad.",
         KEYBOARD => "The required keyboard interface is missing.",
-        GESTURES => "The required gesture interface is missing.",
+        BASIC => "Pointer and keyboard ready. Wheel unavailable.",
         REGISTER => "The iPad did not accept the virtual mouse.",
         VERIFY => "The virtual mouse did not stay connected.",
         WRONG_MODEL => "Connected device is not an iPad.",

@@ -77,10 +77,10 @@ async fn connect(
             surfaces.iter().any(|s| s.0 == MOUSE)
         ));
     }
-    if let Err(stage) = hid::check_surfaces(&surfaces) {
+    hid.gestures = hid::check_surfaces(&surfaces).map_err(|stage| {
         SETUP.store(stage, SeqCst);
-        return Err("Input mapping unavailable".into());
-    }
+        "Input mapping unavailable"
+    })?;
     Ok((hid, adapter))
 }
 async fn diagnose() {
@@ -88,6 +88,9 @@ async fn diagnose() {
     let mut report = String::from("Verge USB check (read-only)\n");
     let result = timeout(Duration::from_secs(25), connect(Some(&mut report))).await;
     match result {
+        Ok(Ok((hid, _))) if !hid.gestures => report.push_str(
+            "Pointer and keyboard setup can proceed.\nNo gesture device. Wheel scrolling is unavailable.\nMouse registration was not attempted.",
+        ),
         Ok(Ok(_)) => report.push_str(
             "Input service and interfaces available.\nMouse registration was not attempted.",
         ),
@@ -209,7 +212,14 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
             }
             input::alive();
             if first_heartbeat {
-                LAST_STAGE.store(setup::READY, SeqCst);
+                LAST_STAGE.store(
+                    if h.gestures {
+                        setup::READY
+                    } else {
+                        setup::BASIC
+                    },
+                    SeqCst,
+                );
                 first_heartbeat = false;
             }
             next = Instant::now() + Duration::from_millis(180);
@@ -288,7 +298,7 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
                 sent_keys = bitmap;
             }
             Event::Wheel(d) => {
-                if wheel.push(d) {
+                if h.gestures && wheel.push(d) {
                     ticks = frame_clock(wheel::PERIOD_US);
                 }
             }

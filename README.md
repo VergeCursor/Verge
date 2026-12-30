@@ -135,8 +135,10 @@ For the standalone **Verge Check** build, quit Verge from the tray and connect o
 | USB-09 | Universal HID absent from the service list |
 | USB-12 | Input session or interface list unavailable |
 | USB-13 | Mouse ID already occupied |
-| USB-14, USB-15 | Expected keyboard or gesture interface missing |
+| USB-14 | Expected keyboard interface missing |
 | USB-16, USB-17 | Mouse registration or live verification |
+
+Older checks can report **USB-15** on an iPad with Universal HID and no gesture interface. This preview lets the pointer and keyboard connect in that case and disables wheel reports. Use the iPad touchscreen for scrolling. The discovery report came from an iPad13,18 running 26.7.3. Live pointer operation on that configuration still needs verification.
 
 After a USB-13 result, close other input tools and retry. If the device still reports a mouse in use, restart the iPad and rerun setup. For other failures, include the code, iPadOS and Windows versions when reporting. Leave out serial numbers and pairing records.
 

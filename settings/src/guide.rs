@@ -98,10 +98,6 @@ fn reconnect_message(
             "USB-14   Keyboard unavailable",
             "Restart the iPad and run setup again.",
         ),
-        setup::GESTURES => (
-            "USB-15   Gestures unavailable",
-            "Restart the iPad and run setup again.",
-        ),
         setup::REGISTER => (
             "USB-16   Mouse setup failed",
             "Close other input tools and retry.",
@@ -147,6 +143,7 @@ impl App {
                     | setup::MULTIPLE
                     | setup::WRONG_MODEL
                     | setup::TRUST
+                    | setup::BASIC
                     | setup::READY
             )
         {
@@ -157,7 +154,7 @@ impl App {
             setup::SERVICE => 0,
             setup::NO_DEVICE | setup::MULTIPLE | setup::WRONG_MODEL => 1,
             setup::TRUST => 2,
-            setup::READY => 4,
+            setup::READY | setup::BASIC => 4,
             _ => 3,
         };
         let width = (r - x - 24.) / 5.;
@@ -232,6 +229,16 @@ impl App {
                     "If no prompt appears, unlock and reconnect the iPad.",
                 ],
                 "Get Apple Devices",
+            ),
+            setup::BASIC => (
+                "Pointer and keyboard connected",
+                [
+                    "This iPad does not offer the gesture service.",
+                    "Use the touchscreen to scroll. Mouse movement,",
+                    "clicks and typing are enabled after setup.",
+                    "Press F12 to return to Windows and pause.",
+                ],
+                "Finish setup",
             ),
             setup::READY => (
                 "Your iPad is connected",
@@ -437,7 +444,6 @@ fn post_mount_wait_is_bounded_and_reports_the_last_failure() {
         setup::SESSION,
         setup::MOUSE_BUSY,
         setup::KEYBOARD,
-        setup::GESTURES,
         setup::REGISTER,
         setup::VERIFY,
     ] {

@@ -7,7 +7,7 @@ use idevice::{
 pub const MOUSE: u64 = 0x702;
 pub const KEYS: u64 = 0x200;
 const EXTERNAL_KEYS: u64 = 0x100002001;
-pub fn check_surfaces(before: &[(u64, String)]) -> std::result::Result<(), usize> {
+pub fn check_surfaces(before: &[(u64, String)]) -> std::result::Result<bool, usize> {
     if before.iter().any(|s| s.0 == MOUSE) {
         return Err(crate::setup::MOUSE_BUSY);
     }
@@ -17,15 +17,15 @@ pub fn check_surfaces(before: &[(u64, String)]) -> std::result::Result<(), usize
     {
         return Err(crate::setup::KEYBOARD);
     }
-    if !before.iter().any(|s| s.0 == crate::GESTURE) {
-        return Err(crate::setup::GESTURES);
-    }
-    Ok(())
+    // iPad13,18 on 26.7.3 exposes Universal HID without the gesture device.
+    // Gesture reports must never be sent to a missing interface.
+    Ok(before.iter().any(|s| s.0 == crate::GESTURE))
 }
 
 pub struct Hid {
     pub client: RemoteXpcClient<Box<dyn ReadWrite>>,
     keyboard_owned: bool,
+    pub gestures: bool,
 }
 
 fn request(payload: X) -> X {
@@ -63,6 +63,7 @@ impl Hid {
         Self {
             client,
             keyboard_owned: false,
+            gestures: false,
         }
     }
     async fn create_service(
@@ -244,9 +245,9 @@ fn setup_reports_missing_interfaces_separately() {
     let mut services = vec![];
     assert_eq!(check_surfaces(&services), Err(crate::setup::KEYBOARD));
     services.push((KEYS, "CoreDevice keyboard".to_owned()));
-    assert_eq!(check_surfaces(&services), Err(crate::setup::GESTURES));
+    assert_eq!(check_surfaces(&services), Ok(false));
     services.push((crate::GESTURE, "Gesture".to_owned()));
-    assert_eq!(check_surfaces(&services), Ok(()));
+    assert_eq!(check_surfaces(&services), Ok(true));
     services.push((MOUSE, "Other".to_owned()));
     assert_eq!(check_surfaces(&services), Err(crate::setup::MOUSE_BUSY));
 }
