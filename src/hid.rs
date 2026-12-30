@@ -7,6 +7,22 @@ use idevice::{
 pub const MOUSE: u64 = 0x702;
 pub const KEYS: u64 = 0x200;
 const EXTERNAL_KEYS: u64 = 0x100002001;
+pub fn check_surfaces(before: &[(u64, String)]) -> std::result::Result<(), usize> {
+    if before.iter().any(|s| s.0 == MOUSE) {
+        return Err(crate::setup::MOUSE_BUSY);
+    }
+    if !before
+        .iter()
+        .any(|s| s.0 == KEYS && s.1 == "CoreDevice keyboard")
+    {
+        return Err(crate::setup::KEYBOARD);
+    }
+    if !before.iter().any(|s| s.0 == crate::GESTURE) {
+        return Err(crate::setup::GESTURES);
+    }
+    Ok(())
+}
+
 pub struct Hid {
     pub client: RemoteXpcClient<Box<dyn ReadWrite>>,
     keyboard_owned: bool,
@@ -103,15 +119,6 @@ impl Hid {
         Ok(())
     }
     pub async fn attach(&mut self) -> Result<()> {
-        let before = self.list().await?;
-        if before.iter().any(|s| s.0 == MOUSE)
-            || !before.iter().any(|s| s.0 == crate::GESTURE)
-            || !before
-                .iter()
-                .any(|s| s.0 == KEYS && s.1 == "CoreDevice keyboard")
-        {
-            return Err("Unexpected mapping".into());
-        }
         // Standard three-button mouse descriptor for registration. CoreDevice
         // expects UniversalHID report 19 for motion, not a boot mouse packet.
         let desc: Vec<u8> = vec![
@@ -122,12 +129,19 @@ impl Hid {
         if !self
             .create_service(MOUSE, "iPad USB Mouse", 2, 0, 1, desc)
             .await?
-            || !self.present().await?
         {
-            return Err("Mouse unavailable".into());
+            return Err("Mouse registration refused".into());
         }
-        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-        Ok(())
+        // A successful create reply can precede publication in connectedServices.
+        // Poll this same session instead of immediately dropping and recreating it.
+        crate::SETUP.store(crate::setup::VERIFY, crate::SeqCst);
+        for delay in [100, 150, 250, 400, 600, 800] {
+            tokio::time::sleep(std::time::Duration::from_millis(delay)).await;
+            if self.present().await? {
+                return Ok(());
+            }
+        }
+        Err("Mouse not visible after registration".into())
     }
     pub async fn present(&mut self) -> Result<bool> {
         Ok(self
@@ -223,4 +237,16 @@ mod tests {
         assert_eq!(&scroll(1, -1)[9..13], &(-1638i32).to_le_bytes());
         assert_eq!(keys(&[0; 30]).len(), 39);
     }
+}
+
+#[test]
+fn setup_reports_missing_interfaces_separately() {
+    let mut services = vec![];
+    assert_eq!(check_surfaces(&services), Err(crate::setup::KEYBOARD));
+    services.push((KEYS, "CoreDevice keyboard".to_owned()));
+    assert_eq!(check_surfaces(&services), Err(crate::setup::GESTURES));
+    services.push((crate::GESTURE, "Gesture".to_owned()));
+    assert_eq!(check_surfaces(&services), Ok(()));
+    services.push((MOUSE, "Other".to_owned()));
+    assert_eq!(check_surfaces(&services), Err(crate::setup::MOUSE_BUSY));
 }

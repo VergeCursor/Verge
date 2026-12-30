@@ -5,6 +5,9 @@ name = "ipad-usb"
 version = "0.1.4"
 edition = "2024"
 
+[features]
+usb-check = []
+
 [dependencies]
 idevice = {version = "=0.1.68", default-features = false, features = ["ring","usbmuxd","core_device_proxy","tunnel_tcp_stack","rsd","core_device"]}
 tokio = {version = "1", features = ["rt-multi-thread","macros","time","sync","io-util","io-std"]}

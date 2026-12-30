@@ -384,7 +384,11 @@ unsafe extern "system" fn window(hwnd: HWND, msg: u32, w: usize, l: isize) -> is
                     ONBOARDING.store(false, SeqCst);
                 }
                 if w == 3 {
-                    return crate::SETUP.load(SeqCst) as isize;
+                    return crate::LAST_STAGE.load(SeqCst) as isize;
+                }
+                if w == 5 {
+                    crate::RETRY.notify_one();
+                    return 1;
                 }
                 if w == 1 {
                     PAUSE.fetch_xor(true, SeqCst);

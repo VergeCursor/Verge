@@ -10,9 +10,14 @@ use std::time::Duration;
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 // Only the current setup stage crosses the settings IPC boundary.
+static RETRY: tokio::sync::Notify = tokio::sync::Notify::const_new();
+static LAST_STAGE: std::sync::atomic::AtomicUsize =
+    std::sync::atomic::AtomicUsize::new(setup::NO_DEVICE);
 static SETUP: std::sync::atomic::AtomicUsize =
     std::sync::atomic::AtomicUsize::new(setup::NO_DEVICE);
-async fn connect() -> Result<(hid::Hid, idevice::tcp::handle::AdapterHandle)> {
+async fn connect(
+    report: Option<&mut String>,
+) -> Result<(hid::Hid, idevice::tcp::handle::AdapterHandle)> {
     SETUP.store(setup::SERVICE, SeqCst);
     let addr = UsbmuxdAddr::TcpSocket("127.0.0.1:27015".parse()?);
     let mut mux = addr.connect(1).await?;
@@ -36,30 +41,83 @@ async fn connect() -> Result<(hid::Hid, idevice::tcp::handle::AdapterHandle)> {
         SETUP.store(setup::WRONG_MODEL, SeqCst);
         return Err("Expected an iPad".into());
     }
-    println!("USB {model}");
+    let mut report = report;
+    if let Some(report) = report.as_mut() {
+        report.push_str(&format!("Model: {model}\n"));
+        if let Ok(os) = lockdown.get_value(Some("ProductVersion"), None).await
+            && let Some(version) = os.as_string()
+            && version.len() < 32
+            && version.chars().all(|c| c.is_ascii_digit() || c == '.')
+        {
+            report.push_str(&format!("iPadOS: {version}\n"));
+        }
+    }
     SETUP.store(setup::DEVELOPER, SeqCst);
     let proxy = CoreDeviceProxy::connect(&provider).await?;
     let port = proxy.tunnel_info().server_rsd_port;
     let mut adapter = proxy.create_software_tunnel()?.to_async_handle();
-    println!("CoreDeviceProxy");
+    SETUP.store(setup::DISCOVERY, SeqCst);
     let rsd = RsdHandshake::new(adapter.connect(port).await?).await?;
-    println!("{} services", rsd.services.len());
     SETUP.store(setup::HID, SeqCst);
     let port = rsd
         .services
         .get("com.apple.coredevice.hid.universalhidservice")
         .ok_or("No HID")?
         .port;
+    SETUP.store(setup::SESSION, SeqCst);
     let stream: Box<dyn ReadWrite> = Box::new(adapter.connect(port).await?);
     let mut hid = hid::Hid::new(RemoteXpcClient::new(stream).await?);
     hid.client.do_handshake().await?;
-    for (id, name) in hid.list().await? {
-        println!("{id:#x} {name}");
+    let surfaces = hid.list().await?;
+    if let Some(report) = report {
+        report.push_str(&format!(
+            "Universal HID: available\nKeyboard ID: {} / Gesture ID: {} / Mouse ID occupied: {}\n",
+            surfaces.iter().any(|s| s.0 == KEYS),
+            surfaces.iter().any(|s| s.0 == GESTURE),
+            surfaces.iter().any(|s| s.0 == MOUSE)
+        ));
+    }
+    if let Err(stage) = hid::check_surfaces(&surfaces) {
+        SETUP.store(stage, SeqCst);
+        return Err("Input mapping unavailable".into());
     }
     Ok((hid, adapter))
 }
+async fn diagnose() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK, MessageBoxW};
+    let mut report = String::from("Verge USB check (read-only)\n");
+    let result = timeout(Duration::from_secs(25), connect(Some(&mut report))).await;
+    match result {
+        Ok(Ok(_)) => report.push_str(
+            "Input service and interfaces available.\nMouse registration was not attempted.",
+        ),
+        result => {
+            let stage = SETUP.load(SeqCst);
+            let outcome = if result.is_err() {
+                "Timeout"
+            } else {
+                "Stopped"
+            };
+            report.push_str(&format!(
+                "{outcome} at USB-{stage:02}\n{}",
+                setup::hint(stage)
+            ));
+        }
+    }
+    report.push_str("\n\nPress Ctrl+C to copy this report. No serial number is included.");
+    let message: Vec<u16> = report.encode_utf16().chain(Some(0)).collect();
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            message.as_ptr(),
+            windows_sys::w!("Verge Check"),
+            MB_OK | MB_ICONINFORMATION,
+        );
+    }
+}
+
 async fn inspect() -> Result<()> {
-    let (mut hid, _adapter) = connect().await?;
+    let (mut hid, _adapter) = connect(None).await?;
     let mut samples = Vec::new();
     for _ in 0..30 {
         let start = Instant::now();
@@ -128,6 +186,7 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
     let mut pos = (0.5, 0.5, 0);
     let mut active = false;
     let mut sent_keys = [0; 30];
+    let mut first_heartbeat = true;
     let mut next = Instant::now();
     let mut pending = None;
     let mut wheel = Wheel::default();
@@ -142,10 +201,17 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
             return Err("Input queue overflow".into());
         }
         if Instant::now() >= next {
-            if !timeout(Duration::from_millis(350), h.present()).await?? {
+            // Give the initial probe time to finish before arming the input hooks.
+            // Keep the short disconnect watchdog once the pointer can cross.
+            let probe_ms = if first_heartbeat { 1500 } else { 350 };
+            if !timeout(Duration::from_millis(probe_ms), h.present()).await?? {
                 return Err("Mouse missing".into());
             }
             input::alive();
+            if first_heartbeat {
+                LAST_STAGE.store(setup::READY, SeqCst);
+                first_heartbeat = false;
+            }
             next = Instant::now() + Duration::from_millis(180);
         }
         if wheel.open && (due || ticks.try_recv().is_ok()) {
@@ -257,15 +323,17 @@ async fn process(h: &mut Hid, rx: &mut Receiver<Event>) -> Result<()> {
 }
 async fn worker(mut rx: Receiver<Event>) {
     while !STOP.load(SeqCst) {
-        if let Ok(Ok((mut hid, _adapter))) = timeout(Duration::from_secs(10), connect()).await {
+        if let Ok(Ok((mut hid, _adapter))) = timeout(Duration::from_secs(15), connect(None)).await {
+            SETUP.store(setup::REGISTER, SeqCst);
             if matches!(
-                timeout(Duration::from_secs(3), hid.attach()).await,
+                timeout(Duration::from_secs(6), hid.attach()).await,
                 Ok(Ok(()))
             ) {
-                SETUP.store(setup::READY, SeqCst);
+                SETUP.store(setup::VERIFY, SeqCst);
                 while rx.try_recv().is_ok() {}
                 let _ = process(&mut hid, &mut rx).await;
                 HEART.store(0, SeqCst);
+                LAST_STAGE.store(setup::VERIFY, SeqCst);
                 let _ = timeout(Duration::from_millis(500), async {
                     hid.send(KEYS, hid::keys(&[0; 30])).await?;
                     hid.detach().await
@@ -274,7 +342,11 @@ async fn worker(mut rx: Receiver<Event>) {
             }
         }
         if !STOP.load(SeqCst) {
-            sleep(Duration::from_secs(2)).await;
+            LAST_STAGE.store(SETUP.load(SeqCst), SeqCst);
+            tokio::select! {
+                _ = sleep(Duration::from_secs(2)) => {},
+                _ = RETRY.notified() => {},
+            }
         }
     }
 }
@@ -286,6 +358,10 @@ fn main() {
         .enable_all()
         .build()
         .unwrap();
+    if mode == "diagnose" || cfg!(feature = "usb-check") {
+        rt.block_on(diagnose());
+        return;
+    }
     if matches!(mode.as_str(), "run" | "smoke" | "trial") {
         let Some(cfg) = input::Config::load() else {
             eprintln!("Check ipad.conf");
