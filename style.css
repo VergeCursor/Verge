@@ -74,7 +74,9 @@ h2,.actions,summary{font-weight:400}
 .playing .pointer .ipad{animation-name:ipad}
 .replay{position:absolute;inset:0 0 -44px;border:0;padding:0;background:transparent;width:100%;height:calc(100% + 44px);cursor:pointer}
 .replay span{position:absolute;bottom:0;left:0;right:0;line-height:40px;font:14px/40px Shippori,sans-serif;color:#ccc}
-.replay span:before{content:"\21bb";margin-right:7px;font:18px Arial}
+.arrow{vertical-align:-.14em;flex:none}
+#repo{gap:5px}
+.replay span:before{content:"";display:inline-block;vertical-align:-.17em;width:16px;height:16px;margin-right:7px;background:currentColor;--replay:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 8a7 7 0 1 0-1 6M17 3v5h-5'/%3E%3C/svg%3E");-webkit-mask:var(--replay) center/contain no-repeat;mask:var(--replay) center/contain no-repeat}
 .replay:focus-visible{outline:2px solid white;border-radius:12px}
 .hero{padding-bottom:max(90px,9vw)}
 
