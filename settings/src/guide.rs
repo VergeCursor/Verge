@@ -150,13 +150,7 @@ impl App {
             self.guide.result = None;
             self.guide.reconnect = None;
         }
-        let step = match stage {
-            setup::SERVICE => 0,
-            setup::NO_DEVICE | setup::MULTIPLE | setup::WRONG_MODEL => 1,
-            setup::TRUST => 2,
-            setup::READY | setup::BASIC => 4,
-            _ => 3,
-        };
+        let step = setup_step(stage);
         let width = (r - x - 24.) / 5.;
         for i in 0..5 {
             let left = x + i as f32 * (width + 6.);
@@ -454,4 +448,21 @@ fn post_mount_wait_is_bounded_and_reports_the_last_failure() {
         assert_eq!(lines[1], setup::hint(stage));
         assert_eq!(action, "Retry connection");
     }
+}
+
+fn setup_step(stage: usize) -> usize {
+    match stage {
+        setup::SERVICE => 0,
+        setup::NO_DEVICE | setup::MULTIPLE | setup::WRONG_MODEL => 1,
+        setup::TRUST => 2,
+        setup::READY | setup::BASIC => 4,
+        _ => 3,
+    }
+}
+#[test]
+fn basic_input_finishes_setup_without_a_gesture_service() {
+    assert_eq!(setup_step(setup::READY), 4);
+    assert_eq!(setup_step(setup::BASIC), 4);
+    assert_eq!(setup_step(setup::REGISTER), 3);
+    assert_eq!(setup_step(setup::VERIFY), 3);
 }

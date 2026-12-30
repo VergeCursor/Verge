@@ -41,6 +41,7 @@ struct App {
     dirty: bool,
     last: std::time::Instant,
     status: usize,
+    basic_input: bool,
 }
 impl eframe::App for App {
     fn clear_color(&self, _: &Visuals) -> [f32; 4] {
@@ -62,6 +63,7 @@ impl eframe::App for App {
                 self.cfg.volume = current.volume;
             }
             self.status = controller(0);
+            self.basic_input = controller(3) == setup::BASIC;
             self.last = std::time::Instant::now();
         }
         if self.status == 0 {
@@ -189,25 +191,45 @@ impl eframe::App for App {
                     SliderScale::Speed,
                     &mut self.cfg.speed,
                 );
-                slider(
-                    ui,
-                    x,
-                    r,
-                    top + 188.,
-                    "Scroll speed",
-                    SliderScale::Speed,
-                    &mut self.cfg.scroll,
-                );
+                if self.basic_input {
+                    text(ui, x, top + 188., "Scroll on the iPad", 17., colors.text);
+                    text(
+                        ui,
+                        x,
+                        top + 219.,
+                        "This iPad does not offer wheel gestures over USB.",
+                        13.,
+                        colors.muted,
+                    );
+                    text(
+                        ui,
+                        x,
+                        top + 240.,
+                        "Use the touchscreen to scroll. Your preferences are saved.",
+                        13.,
+                        colors.muted,
+                    );
+                } else {
+                    slider(
+                        ui,
+                        x,
+                        r,
+                        top + 188.,
+                        "Scroll speed",
+                        SliderScale::Speed,
+                        &mut self.cfg.scroll,
+                    );
 
-                toggle(
-                    ui,
-                    x,
-                    r,
-                    top + 233.,
-                    "Reverse scrolling",
-                    &mut self.cfg.reverse,
-                    true,
-                );
+                    toggle(
+                        ui,
+                        x,
+                        r,
+                        top + 233.,
+                        "Reverse scrolling",
+                        &mut self.cfg.reverse,
+                        true,
+                    );
+                }
                 text(
                     ui,
                     x,
@@ -429,6 +451,8 @@ impl eframe::App for App {
             } else {
                 "Input paused"
             }
+        } else if self.basic_input {
+            "USB connected   /   Touch scrolling"
         } else {
             "USB connected"
         };
@@ -491,6 +515,7 @@ fn main() -> eframe::Result<()> {
                 failed: false,
                 dirty: false,
                 status: if preview { 3 } else { controller(0) },
+                basic_input: !preview && controller(3) == setup::BASIC,
                 preview,
                 tab: if std::env::args().any(|a| a == "--settings") {
                     2
