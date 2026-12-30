@@ -8,6 +8,7 @@ pub struct Guide {
     child: Option<Child>,
     result: Option<i32>,
     page: usize,
+    reconnect: Option<std::time::Instant>,
 }
 
 pub fn python() -> std::path::PathBuf {
@@ -22,6 +23,7 @@ pub fn python() -> std::path::PathBuf {
 
 impl Guide {
     fn prepare(&mut self, action: &str) {
+        self.reconnect = None;
         let root = asset("..");
         match Command::new(python())
             .arg("-B")
@@ -46,9 +48,82 @@ impl Guide {
                 Err(_) => self.result = Some(14),
             }
             self.child = None;
+            if self.result == Some(0) {
+                self.reconnect = Some(std::time::Instant::now());
+                controller(5);
+            }
         }
     }
 }
+const RECONNECT_LIMIT: std::time::Duration = std::time::Duration::from_secs(25);
+
+fn reconnect_message(
+    stage: usize,
+    elapsed: std::time::Duration,
+) -> (&'static str, [&'static str; 4], &'static str) {
+    if elapsed < RECONNECT_LIMIT {
+        return (
+            "Connecting input",
+            [
+                "The developer image is present. Checking the USB tunnel",
+                "and the keyboard and pointer services on this iPad.",
+                "Keep the iPad unlocked. No cable change is needed.",
+                "This check takes up to 25 seconds.",
+            ],
+            "",
+        );
+    }
+    let (title, suggestion) = match stage {
+        setup::DEVELOPER => (
+            "USB-08   Tunnel unavailable",
+            "Quit other iPad tools, reconnect and retry.",
+        ),
+        setup::HID => (
+            "USB-09   Input service missing",
+            "Restart the iPad, unlock it and retry setup.",
+        ),
+        setup::DISCOVERY => (
+            "USB-11   Discovery failed",
+            "Quit other iPad tools and reconnect the cable.",
+        ),
+        setup::SESSION => (
+            "USB-12   Input not responding",
+            "Unlock the iPad and retry with a direct USB cable.",
+        ),
+        setup::MOUSE_BUSY => (
+            "USB-13   Mouse already in use",
+            "Close other input tools before retrying.",
+        ),
+        setup::KEYBOARD => (
+            "USB-14   Keyboard unavailable",
+            "Restart the iPad and run setup again.",
+        ),
+        setup::GESTURES => (
+            "USB-15   Gestures unavailable",
+            "Restart the iPad and run setup again.",
+        ),
+        setup::REGISTER => (
+            "USB-16   Mouse setup failed",
+            "Close other input tools and retry.",
+        ),
+        setup::VERIFY => (
+            "USB-17   Mouse disconnected",
+            "Check the cable and reconnect directly to the PC.",
+        ),
+        _ => ("Connection unavailable", "Reconnect the iPad and retry."),
+    };
+    (
+        title,
+        [
+            "The image is present, but input is not ready.",
+            setup::hint(stage),
+            suggestion,
+            "If this repeats, share the USB code and iPadOS version.",
+        ],
+        "Retry connection",
+    )
+}
+
 impl App {
     pub fn setup_page(&mut self, ui: &mut Ui, x: f32, r: f32, top: f32) {
         self.guide.poll();
@@ -64,6 +139,20 @@ impl App {
         } else {
             controller(3)
         };
+        if !self.preview
+            && self.guide.child.is_none()
+            && matches!(
+                stage,
+                setup::NO_DEVICE
+                    | setup::MULTIPLE
+                    | setup::WRONG_MODEL
+                    | setup::TRUST
+                    | setup::READY
+            )
+        {
+            self.guide.result = None;
+            self.guide.reconnect = None;
+        }
         let step = match stage {
             setup::SERVICE => 0,
             setup::NO_DEVICE | setup::MULTIPLE | setup::WRONG_MODEL => 1,
@@ -215,15 +304,12 @@ impl App {
                     ],
                     "Check again",
                 ),
-                Some(0) => (
-                    "Checking the connection",
-                    [
-                        "The developer image is already present or just mounted.",
-                        "Wait a few seconds for the USB service to reconnect.",
-                        "If this persists, unlock and reconnect the iPad.",
-                        "The installed image may lack the required input service.",
-                    ],
-                    "Check again",
+                Some(0) => reconnect_message(
+                    stage,
+                    self.guide
+                        .reconnect
+                        .map(|t| t.elapsed())
+                        .unwrap_or(RECONNECT_LIMIT),
                 ),
                 Some(15) => (
                     "Setup files are missing",
@@ -288,6 +374,9 @@ impl App {
                     "https://apps.microsoft.com/detail/9np83lwlpz9k",
                 ));
             } else {
+                if self.guide.result == Some(0) {
+                    controller(5);
+                }
                 self.guide.prepare(if self.guide.result == Some(11) {
                     "mount"
                 } else {
@@ -336,5 +425,27 @@ impl App {
             13.,
             colors.muted,
         );
+    }
+}
+
+#[test]
+fn post_mount_wait_is_bounded_and_reports_the_last_failure() {
+    for stage in [
+        setup::DEVELOPER,
+        setup::HID,
+        setup::DISCOVERY,
+        setup::SESSION,
+        setup::MOUSE_BUSY,
+        setup::KEYBOARD,
+        setup::GESTURES,
+        setup::REGISTER,
+        setup::VERIFY,
+    ] {
+        let (_, _, action) = reconnect_message(stage, std::time::Duration::ZERO);
+        assert!(action.is_empty());
+        let (title, lines, action) = reconnect_message(stage, RECONNECT_LIMIT);
+        assert!(title.starts_with(&format!("USB-{stage:02}")));
+        assert_eq!(lines[1], setup::hint(stage));
+        assert_eq!(action, "Retry connection");
     }
 }

@@ -12,6 +12,7 @@ from pymobiledevice3.services.mobile_image_mounter import (
     CRYPTEX_IMAGE_MIN_VERSION,
     MobileImageMounterService,
     auto_mount,
+    image_type_for_device,
 )
 
 from ipad_usb import trusted_ipad, usb_provider
@@ -31,6 +32,15 @@ async def prepare(action):
         try:
             async with MobileImageMounterService(device) as mounter:
                 enabled = await mounter.query_developer_mode_status()
+                if enabled and action == "check":
+                    # An image can be mounted without its HID service being ready.
+                    # Don't offer a second download just because input failed.
+                    try:
+                        mounted = await mounter.is_image_mounted(image_type_for_device(device))
+                    except MessageNotSupportedError:
+                        mounted = False
+                    if mounted:
+                        return READY
         except MessageNotSupportedError:
             # Revealing the switch is independent of querying its status.
             # Never infer permission to mount from a missing status.

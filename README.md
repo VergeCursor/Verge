@@ -124,6 +124,22 @@ If you rely on Full Keyboard Access for navigation, keep it on. Turn off **Hide 
 
 ### Connection and settings
 
+If the image is present but setup stalls, keep the iPad unlocked. This preview checks for live input for up to 25 seconds before showing the last failed stage. **Retry connection** requests a fresh connection and rechecks image status. It never replaces a mounted image.
+
+For the standalone **Verge Check** build, quit Verge from the tray and connect one trusted iPad. Run the checker and press Ctrl+C on the result dialog to copy the report. It reads the model, iPadOS version and input service availability without signing an image, installing a mouse or typing. A successful check confirms discovery only. The main app still has to register a mouse and receive a response.
+
+| Code | Where setup stopped |
+| --- | --- |
+| USB-04 to USB-07, USB-10 | Apple service, device selection, trust or model check |
+| USB-08, USB-11 | USB developer tunnel or service discovery |
+| USB-09 | Universal HID absent from the service list |
+| USB-12 | Input session or interface list unavailable |
+| USB-13 | Mouse ID already occupied |
+| USB-14, USB-15 | Expected keyboard or gesture interface missing |
+| USB-16, USB-17 | Mouse registration or live verification |
+
+After a USB-13 result, close other input tools and retry. If the device still reports a mouse in use, restart the iPad and rerun setup. For other failures, include the code, iPadOS and Windows versions when reporting. Leave out serial numbers and pairing records.
+
 If the tray stays on Waiting, open **App settings** for a connection hint. Then check the cable, trust prompt, Apple service, Developer Mode and image mount. Disconnect other Apple USB devices. For a read-only USB probe, quit the controller. Open PowerShell in the source tree or in `%LOCALAPPDATA%\Verge Cursor` for an MSI install.
 
 ```powershell

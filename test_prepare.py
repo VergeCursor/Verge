@@ -21,6 +21,15 @@ class Preparation(unittest.IsolatedAsyncioTestCase):
             mounter.return_value.__aenter__.return_value.query_developer_mode_status
         )
         self.mode.return_value = True
+        self.mounted = mounter.return_value.__aenter__.return_value.is_image_mounted
+        self.mounted.return_value = False
+
+    async def test_mounted_image_rechecks_input_without_another_download(self):
+        self.device.product_version = "27.2"
+        self.mounted.return_value = True
+        self.assertEqual(await setup.run("check"), setup.READY)
+        self.mount.assert_not_awaited()
+        self.device.close.assert_awaited_once()
 
     async def test_check_never_downloads(self):
         self.assertEqual(await setup.prepare("check"), setup.MOUNT)
