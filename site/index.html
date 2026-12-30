@@ -31,7 +31,7 @@
 <a class="pill" href="VergeCursor-Setup.msi" download><svg width="17" height="17" viewBox="0 0 17 17" fill="currentColor" aria-hidden="true"><path d="M0 0h8v8H0zm9 0h8v8H9zM0 9h8v8H0zm9 0h8v8H9z"/></svg>Download for Windows</a>
 <a id="repo" href="https://github.com/VergeCursor/Verge" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
 </div>
-<small><strong>Free &amp; open source</strong> &nbsp;·&nbsp; v0.1.4 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; Unsigned&nbsp;preview &nbsp;·&nbsp; <a href="https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Portable-x64.zip" download>Portable ZIP ↓</a></small>
+<small><strong>Free &amp; open source</strong> &nbsp;·&nbsp; v0.1.5 &nbsp;·&nbsp; x64 &nbsp;·&nbsp; Unsigned&nbsp;preview &nbsp;·&nbsp; <a href="https://github.com/VergeCursor/Verge/releases/download/v0.1.5/VergeCursor-Portable-x64.zip" download>Portable ZIP ↓</a></small>
 <figure>
 <img src="devices.png" width="2400" height="840" alt="A fine line floats between the Windows laptop and iPad. The cursor moves into Notes on iPadOS.">
 <svg class="tether" viewBox="0 0 2400 840" aria-hidden="true">
@@ -45,7 +45,7 @@
 <section class="info" id="setup" tabindex="-1">
 <div class="guide">
 <h2>Get connected.</h2>
-<p>Windows x64, an iPad running iPadOS 17 or later and a USB data cable. Support varies by model and iPadOS version.</p>
+<p>Windows x64, an iPad running iPadOS 17 or later and a USB data cable. Input support varies by model and iPadOS version. Setup is confirmed on iPad 10 with iPadOS 26.7.3.</p>
 <ol>
 <li><h3>Install on Windows</h3>
 <p>Open <a href="https://apps.microsoft.com/detail/9np83lwlpz9k">Apple Devices</a> from the Microsoft Store and install it if needed. Run the MSI installer, then open Verge. For portable use, extract the entire ZIP to a writable folder and run <strong>Start Verge.cmd</strong>. To return later, choose <strong>App settings → Setup guide</strong>.</p></li>
@@ -55,13 +55,17 @@
 <p>If the switch is missing, click <strong>Show Developer Mode</strong> in Verge on Windows. Earlier builds call it <strong>Check iPad</strong>. Reopen <strong>Settings → Privacy &amp; Security</strong> on the iPad and look for <strong>Developer Mode</strong>.</p>
 <p><a href="https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device">Developer Mode</a> reduces device security. If you agree, turn it on, restart the iPad, unlock it and confirm when prompted. Reconnect and click <strong>Check again</strong> in Verge.</p></li>
 <li><h3>Finish setup</h3>
-<p>If prompted, choose <strong>Download and mount</strong>. This needs internet access and sends device identifiers to Apple for signing. Keep the iPad connected and unlocked until you see <strong>Finish setup</strong>.</p></li>
+<p>If prompted, choose <strong>Download and mount</strong>. This needs internet access and sends device identifiers to Apple for signing. Keep the iPad unlocked. After mounting, allow up to 25 seconds for Verge to check the mouse. Choose <strong>Finish setup</strong> when connected.</p></li>
 <li><h3>Cross the verge.</h3>
 <p>Move past the right edge of your main display. Choose another edge in <strong>Pointer</strong> if needed. Press <strong>F12</strong> to return to Windows and pause Verge.</p></li>
 </ol>
 </div>
 <div class="questions">
 <h2>Quick help.</h2>
+<details><summary>Does Verge work on iPad 10?</summary>
+<p>Yes. Setup was confirmed on iPad 10 running iPadOS 26.7.3. Version 0.1.5 lets the pointer and keyboard connect even when the gesture service is missing. On that configuration, use the touchscreen to scroll.</p></details>
+<details><summary>Stuck after mounting?</summary>
+<p>If an older build reported USB-15, quit Verge from the tray and install v0.1.5. Keep the iPad unlocked and choose <strong>Retry connection</strong> if prompted. If it still fails, include the USB code and iPadOS version in your <a href="https://github.com/VergeCursor/Verge/issues/new/choose">bug report</a>.</p></details>
 <details><summary>Developer Mode still missing?</summary>
 <p>Unlock the iPad and make sure Apple Devices can see it. Disconnect other Apple devices, reconnect the iPad and confirm trust. Reopen the setup guide and repeat <a href="#developer-mode">the Developer Mode step</a>. Verge can request the switch over USB. Only you can enable it on the iPad.</p></details>
 <details><summary>Blue outline around controls?</summary>

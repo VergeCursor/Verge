@@ -1,12 +1,12 @@
 {
-    "version": "0.1.4",
+    "version": "0.1.5",
     "description": "Control an iPad with your Windows keyboard and mouse over USB.",
     "homepage": "https://vergecursor.github.io/Verge/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Portable-x64.zip",
-            "hash": "a2bc2bb5b8dc2973d4062d29c1c509d81a960e8bbdc0d8c79e809d53b14c3012"
+            "url": "https://github.com/VergeCursor/Verge/releases/download/v0.1.5/VergeCursor-Portable-x64.zip",
+            "hash": "337342f3cd956cb6525bddfa48ee9b75ef0c68546c13b1fe673b00886b46dae8"
         }
     },
     "extract_dir": "VergeCursor",

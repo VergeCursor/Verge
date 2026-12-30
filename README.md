@@ -4,11 +4,11 @@
 
 Control native iPad apps with a Windows mouse and keyboard over USB, share your clipboard, and listen to both devices on your PC. Move across the edge of your primary display to switch devices.
 
-**Unsigned Windows preview.** [Installer](https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Setup.msi) · [Portable ZIP](https://github.com/VergeCursor/Verge/releases/download/v0.1.4/VergeCursor-Portable-x64.zip) · [Checksums and source](https://github.com/VergeCursor/Verge/releases/tag/v0.1.4)
+**Unsigned Windows preview.** [Installer](https://github.com/VergeCursor/Verge/releases/download/v0.1.5/VergeCursor-Setup.msi) · [Portable ZIP](https://github.com/VergeCursor/Verge/releases/download/v0.1.5/VergeCursor-Portable-x64.zip) · [Checksums and source](https://github.com/VergeCursor/Verge/releases/tag/v0.1.5)
 
 Windows may show an unknown publisher warning. Verify the download before running it. The original prototype was tested on Windows 11 with an iPad17,3 running iPadOS 27.2.
 
-A tester confirmed the [USB-15 setup fix](#connection-and-settings) on an **iPad 10** (iPad13,18) running iPadOS 26.7.3. The fix is in the source on `main`. The v0.1.4 downloads above predate it.
+A tester confirmed the [USB-15 setup fix](#connection-and-settings) on an **iPad 10** (iPad13,18) running iPadOS 26.7.3. Version 0.1.5 lets setup finish on this model. Use the touchscreen for scrolling when the iPad does not advertise the gesture service.
 
 ![Verge Cursor with Windows and iPad Notes](site/devices.png)
 
@@ -126,7 +126,7 @@ If you rely on Full Keyboard Access for navigation, keep it on. Turn off **Hide 
 
 ### Connection and settings
 
-If the image is present but setup stalls, keep the iPad unlocked. This preview checks for live input for up to 25 seconds before showing the last failed stage. **Retry connection** requests a fresh connection and rechecks image status. It never replaces a mounted image.
+If the image is present but setup stalls, keep the iPad unlocked. Verge checks for live input for up to 25 seconds before showing the last failed stage. **Retry connection** requests a fresh connection and rechecks image status. It never replaces a mounted image.
 
 For the standalone **Verge Check** build, quit Verge from the tray and connect one trusted iPad. Run the checker and press Ctrl+C on the result dialog to copy the report. It reads the model, iPadOS version and input service availability without signing an image, installing a mouse or typing. A successful check confirms discovery only. The main app still has to register a mouse and receive a response.
 

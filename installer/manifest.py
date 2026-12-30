@@ -40,7 +40,7 @@ pkg = add(
     "Package",
     Name="Verge Cursor",
     Manufacturer="jisakai",
-    Version="0.1.4",
+    Version="0.1.5",
     Language="1033",
     Scope="perUser",
     UpgradeCode="1B0E7256-C357-4175-AA15-A8DA9FB0A737",
