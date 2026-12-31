@@ -1,0 +1,61 @@
+name: WinGet
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published release tag (for example v0.1.5)
+        required: true
+        type: string
+      submit:
+        description: Open a pull request in microsoft/winget-pkgs
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'VergeCursor/Verge' && (github.event_name == 'release' || github.ref == 'refs/heads/main')
+    runs-on: windows-2025
+    timeout-minutes: 12
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check release, MSI identity, hashes and prior submissions
+        id: check
+        run: ./scripts/winget.ps1 -Tag $env:RELEASE_TAG
+      - name: Validate all three manifests against Microsoft's schemas
+        if: steps.check.outputs.prepared == 'true'
+        run: |
+          python -m pip install --quiet PyYAML==6.0.3 jsonschema==4.25.1
+          if ($LASTEXITCODE) { exit 1 }
+          python scripts/validate-winget.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.check.outputs.prepared == 'true'
+        with:
+          name: Jisakai.VergeCursor-${{ env.RELEASE_TAG }}
+          path: target/winget/*/*.yaml
+          if-no-files-found: error
+      - name: Propose the update to WinGet
+        if: steps.check.outputs.prepared == 'true' && (github.event_name == 'release' || inputs.submit)
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (!$env:GH_TOKEN) {
+            if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { throw 'Add WINGET_TOKEN to enable submission.' }
+            Write-Output '::warning::Manifests prepared only. Add WINGET_TOKEN and rerun with submission enabled.'
+            Add-Content $env:GITHUB_STEP_SUMMARY 'No submission made. WINGET_TOKEN is missing.'
+            exit 0
+          }
+          ./scripts/submit-winget.ps1 -Tag $env:RELEASE_TAG
