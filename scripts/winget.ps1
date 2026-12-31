@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^v[0-9]+\.[0-9]+\.[0-9]+$')][string]$Tag,
-    [string]$Assets
+    [string]$Assets,
+    [switch]$Recheck
 )
 $ErrorActionPreference = 'Stop'
 $version = $Tag.Substring(1)
@@ -16,19 +17,21 @@ $out = Join-Path $PSScriptRoot "../target/winget/$version"
 $msiName = 'VergeCursor-Setup.msi'
 
 function Read-Public([string]$Endpoint) {
-    Invoke-RestMethod -Uri "https://api.github.com/repos/$Endpoint" -MaximumRetryCount 2
+    $result = gh api $Endpoint
+    if ($LASTEXITCODE) { throw "GitHub metadata request failed for $Endpoint" }
+    $result | ConvertFrom-Json -NoEnumerate
 }
 function Write-Status([string]$Message) {
     Write-Host $Message
     if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY $Message }
 }
 
-$release = Read-Public "$repo/releases/tags/$Tag"
+$release = Read-Public "repos/$repo/releases/tags/$Tag"
 if ($release.draft -or !$release.published_at -or $release.tag_name -cne $Tag) {
     throw "Expected a published Verge release for $Tag."
 }
-$base = Read-Public "$upstream/commits/master"
-$root = "$upstream/contents/$path"
+$base = Read-Public "repos/$upstream/commits/master"
+$root = "repos/$upstream/contents/$path"
 $versions = (Read-Public "${root}?ref=$($base.sha)").name |
     Where-Object { $_ -match '^\d+\.\d+\.\d+$' } |
     ForEach-Object { [version]$_ } | Sort-Object -Descending
@@ -38,15 +41,15 @@ if ([version]$version -le $previous) {
     Write-Status "WinGet already has $previous. Skipping $version."
     return
 }
-$prior = Read-Public "$upstream/pulls?state=all&head=Jisakai:$branch"
-if ($prior.Count) {
+$prior = Read-Public "repos/$upstream/pulls?state=all&head=Jisakai:$branch"
+if ($prior.Count -and !$Recheck) {
     Write-Status "An update was already submitted. See $($prior[0].html_url)"
     return
 }
 $query = [uri]::EscapeDataString("repo:$upstream is:pr is:open in:title $id $version")
-$pending = Invoke-RestMethod "https://api.github.com/search/issues?q=$query"
+$pending = Read-Public "search/issues?q=$query"
 if ($pending.incomplete_results) { throw 'Could not complete the duplicate check.' }
-if ($pending.total_count) {
+if ($pending.total_count -and !$Recheck) {
     Write-Status "An update is pending. See $($pending.items[0].html_url)"
     return
 }
@@ -106,8 +109,15 @@ foreach ($file in $files) {
     [IO.File]::WriteAllText((Join-Path $out $file),$yaml)
 }
 if (Get-Command winget.exe -ErrorAction SilentlyContinue) {
-    winget.exe validate --manifest $out
-    if ($LASTEXITCODE) { throw 'WinGet validation failed.' }
+    $validation = winget.exe validate --manifest $out
+    $validation | ForEach-Object { Write-Host $_ }
+    # Older runner clients warn on the upstream schema header. The following
+    # CI step checks each document using Microsoft's exact 1.28 schemas.
+    $warnings = @($validation -match 'Manifest Warning:')
+    if ($env:GITHUB_ACTIONS -and $LASTEXITCODE -eq 0x8A150028 -and $warnings.Count -gt 0 -and
+        !($warnings -notmatch 'Manifest Warning: The schema header URL does not match the expected pattern')) {
+        $global:LASTEXITCODE = 0
+    } elseif ($LASTEXITCODE) { throw "WinGet validation failed ($LASTEXITCODE)." }
 }
 Write-Status "Prepared $id $version from $previous. MSI SHA256 $sha"
 if ($env:GITHUB_OUTPUT) { Add-Content $env:GITHUB_OUTPUT "prepared=true" }

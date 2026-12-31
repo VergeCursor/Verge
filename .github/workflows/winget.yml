@@ -34,7 +34,10 @@ jobs:
           persist-credentials: false
       - name: Check release, MSI identity, hashes and prior submissions
         id: check
-        run: ./scripts/winget.ps1 -Tag $env:RELEASE_TAG
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.submit }}
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/winget.ps1 -Tag $env:RELEASE_TAG -Recheck:($env:DRY_RUN -eq 'true')
       - name: Validate all three manifests against Microsoft's schemas
         if: steps.check.outputs.prepared == 'true'
         run: |
