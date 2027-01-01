@@ -18,7 +18,7 @@ out.mkdir(parents=True, exist_ok=True)
 if args.repo and not re.fullmatch(r"[\w-]+/[\w.-]+", args.repo):
     parser.error("Expected owner/repository")
 
-for name in ("index.html", "style.css", "handoff.js", "headline.png", "Shippori-Reader.ttf", "OFL.txt", "VergeLogo.png", "devices.png"):
+for name in ("index.html", "style.css", "handoff.js", "headline.png", "Shippori-Reader.ttf", "OFL.txt", "VergeLogo.png", "devices.png", "preview-card.png"):
     shutil.copyfile(site / name, out / name)
 if args.repo:
     html = out / "index.html"
