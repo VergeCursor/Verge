@@ -31,20 +31,20 @@ img{display:block;width:100%;height:auto}
 .pointer svg{position:absolute;inset:0;width:100%;}
 .pointer .ipad{width:72%;opacity:0}
 @keyframes cross{
-  0%,16%{left:32%;top:50%}
-  51%{left:53%;top:44%}
-  58%{left:63%;top:44%}
-  100%{left:84%;top:51%}
+  0%,14%{left:32%;top:50%}
+  44.625%{left:53%;top:44%}
+  50.75%{left:63%;top:44%}
+  87.5%,100%{left:84%;top:51%}
 }
-@keyframes arrow{0%{opacity:1}51%,100%{opacity:0}}
-@keyframes ipad{0%{opacity:0}58%,100%{opacity:.78}}
+@keyframes arrow{0%{opacity:1}44.625%,100%{opacity:0}}
+@keyframes ipad{0%{opacity:0}50.75%,100%{opacity:.78}}
 .info{border-top:1px solid #282828;padding:90px 0 120px;display:grid;grid-template-columns:1fr 1fr;gap:7vw}
 h2{font-size:clamp(45px,5.7vw,82px)}
 details{border-bottom:1px solid #303030}
 summary{list-style:none;cursor:pointer;font-size:22px;font-weight:600;letter-spacing:-.04em;padding:19px 0}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+";float:right;font-weight:400}
-details[open] summary:after{content:"−"}
+details[open] summary:after{content:"âˆ’"}
 details p{margin:0 0 22px;color:#bbb}
 details a{text-decoration:underline;color:white}
 footer{border-top:1px solid #282828;padding:24px 0 32px;color:#aaa;font-size:14px}
@@ -84,16 +84,21 @@ h2,.actions,summary{font-weight:400}
 .hero p{font-size:clamp(16px,1.35vw,22px)}
 @media(max-width:700px){h1{width:88%}.hero p{max-width:90%}}
 
-.playing .pointer{animation:cross 3.5s ease-in-out both}
-.playing .pointer svg{animation:arrow 3.5s step-end both}
-.playing .pointer .ipad{animation-name:ipad}
-.replay{position:absolute;inset:0 0 -44px;border:0;padding:0;background:transparent;width:100%;height:calc(100% + 44px);cursor:pointer}
-.replay span{position:absolute;bottom:0;left:0;right:0;line-height:40px;font:14px/40px Shippori,sans-serif;color:#ccc}
 .arrow{vertical-align:-.14em;flex:none}
-
-.replay span:before{content:"";display:inline-block;vertical-align:-.17em;width:16px;height:16px;margin-right:7px;background:currentColor;--replay:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 8a7 7 0 1 0-1 6M17 3v5h-5'/%3E%3C/svg%3E");-webkit-mask:var(--replay) center/contain no-repeat;mask:var(--replay) center/contain no-repeat}
-.replay:focus-visible{outline:2px solid white;border-radius:12px}
-.hero{padding-bottom:max(90px,9vw)}
+/* Keep the original 3.5s journey and rest another half second on iPad. */
+@media(prefers-reduced-motion:no-preference){
+ .pointer{animation:cross 4s ease-in-out infinite alternate both paused}
+ .pointer svg{animation:arrow 4s step-end infinite alternate both paused}
+ .pointer .ipad{animation-name:ipad}
+ .playing .pointer,.playing .pointer svg{animation-play-state:running}
+}
+.motion{position:absolute;right:3%;top:6%;transform:translateY(-50%);width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#aaa;cursor:pointer;padding:0}
+.motion:not([hidden]){display:grid;place-items:center}
+.motion:hover,.motion:focus-visible{color:white;opacity:1}
+.motion:focus-visible{outline:2px solid white}
+.motion .play,.motion.paused .pause{display:none}
+.motion.paused .play{display:block}
+.hero{padding-bottom:clamp(36px,5vw,72px)}
 
 .info{align-items:start;scroll-margin-top:16px}
 .info h2{font-size:clamp(34px,4.1vw,58px);margin:0 0 26px}
